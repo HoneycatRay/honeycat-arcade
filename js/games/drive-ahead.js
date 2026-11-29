@@ -1088,6 +1088,7 @@ window.MiniArcadeGames.driveAhead = {
 
         return {
             togglePause,
+            isPaused: () => paused,
             refresh: draw,
             destroy
         };

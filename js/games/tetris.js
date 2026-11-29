@@ -1276,6 +1276,7 @@ window.MiniArcadeGames.tetris = {
 
         return {
             togglePause,
+            isPaused: () => paused,
             refresh: draw,
             destroy
         };

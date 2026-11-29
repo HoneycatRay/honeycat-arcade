@@ -723,6 +723,7 @@ window.MiniArcadeGames.flappySky = {
 
         return {
             togglePause,
+            isPaused: () => paused,
             refresh: draw,
             destroy
         };
