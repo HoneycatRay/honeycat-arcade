@@ -13,7 +13,7 @@ window.MiniArcadeGames.driveAhead = {
 
     icon: "🏎️",
 
-    description: "駕駛特技車、跳躍閃避，在競技場中先拿下三勝。",
+    description: "駕駛特技車跳躍衝撞，撞中對手駕駛頭部得分，先拿 3 分獲勝。",
 
     category: "Racing",
 
@@ -22,7 +22,7 @@ window.MiniArcadeGames.driveAhead = {
 
         <p>
             在原創的側視角競技場中與對手對戰。
-            利用加速與跳躍取得衝撞優勢，先贏得三回合即可獲勝。
+            利用加速與跳躍撞中對手駕駛的頭部得分，先取得 3 分即可獲勝。
         </p>
 
         <p><strong>鍵盤操作</strong></p>
@@ -34,10 +34,14 @@ window.MiniArcadeGames.driveAhead = {
             <li>手機或平板：使用畫面下方的方向與跳躍按鈕</li>
         </ul>
 
-        <p>
-            碰撞時，速度較快的一方會造成傷害。
-            每回合車輛有三格耐久；先贏得三回合的一方贏得比賽。
-        </p>
+        <p><strong>勝負規則</strong></p>
+
+        <ul>
+            <li>只有撞中對手駕駛頭部才得 1 分，一般車身碰撞不會得分。</li>
+            <li>每次得分後會重置回合，先取得 3 分的一方獲勝。</li>
+            <li>同一瞬間雙方互中頭部時各得 1 分；若因此成為 3 : 3，將進入加賽（突然死亡），先命中對手頭部者獲勝。</li>
+            <li>若加賽再次同時互中頭部，將重打加賽直到分出勝負。</li>
+        </ul>
     `,
 
     launch(container, api) {
@@ -53,7 +57,7 @@ window.MiniArcadeGames.driveAhead = {
         const maximumSpeed = 335;
         const jumpVelocity = -485;
         const winsNeeded = 3;
-        const collisionCooldown = 0.85;
+        const headRadius = 10;
         const roundPause = 1.35;
         const palette = {
             player: {
@@ -76,6 +80,7 @@ window.MiniArcadeGames.driveAhead = {
         const canvas = document.createElement("canvas");
         const hud = document.createElement("div");
         const roundDisplay = document.createElement("span");
+        const overtimeBadge = document.createElement("span");
         const statusElement = document.createElement("p");
         const controls = document.createElement("div");
         const buttonBindings = [];
@@ -101,6 +106,9 @@ window.MiniArcadeGames.driveAhead = {
         hud.className = "drive-ahead-hud";
         roundDisplay.className = "drive-ahead-rounds";
         roundDisplay.setAttribute("aria-live", "polite");
+        overtimeBadge.className = "drive-ahead-overtime";
+        overtimeBadge.textContent = "加賽 · 先中者勝";
+        overtimeBadge.hidden = true;
         statusElement.className = "drive-ahead-status";
         statusElement.setAttribute("aria-live", "polite");
         controls.className = "drive-ahead-controls";
@@ -111,6 +119,7 @@ window.MiniArcadeGames.driveAhead = {
         wrapper.appendChild(statusElement);
         wrapper.appendChild(controls);
         hud.appendChild(roundDisplay);
+        hud.appendChild(overtimeBadge);
         container.appendChild(wrapper);
 
         const pressedKeys = new Set();
@@ -121,12 +130,12 @@ window.MiniArcadeGames.driveAhead = {
         let rival = createCar("rival", 630, -1);
         let animationFrameId = null;
         let previousFrameTime = null;
-        let collisionTimer = 0;
         let roundTimer = 0;
         let rivalDecisionTimer = 0;
         let rivalJumpCooldown = 0;
         let arenaTime = 0;
         let paused = false;
+        let overtime = false;
         let roundInProgress = true;
         let matchOver = false;
         let destroyed = false;
@@ -143,7 +152,6 @@ window.MiniArcadeGames.driveAhead = {
                 angle: 0,
                 angularVelocity: 0,
                 facing,
-                durability: 3,
                 grounded: true
             };
         }
@@ -214,63 +222,183 @@ window.MiniArcadeGames.driveAhead = {
 
         function updateHud() {
             roundDisplay.textContent =
-                `你 ${"◆".repeat(playerWins)}${"◇".repeat(winsNeeded - playerWins)}　對手 ${"◆".repeat(rivalWins)}${"◇".repeat(winsNeeded - rivalWins)}`;
+                `你 ${playerWins} : ${rivalWins} 對手`;
+            overtimeBadge.hidden = !overtime;
         }
 
         function resetRound() {
             player = createCar("player", 190, 1);
             rival = createCar("rival", 630, -1);
-            collisionTimer = 0;
             rivalDecisionTimer = 0.25;
             rivalJumpCooldown = 0.8;
             roundInProgress = true;
             lastImpact = null;
             flashTimer = 0;
-            statusElement.textContent =
-                "加速衝撞，或跳起來避開對手！";
+            statusElement.textContent = overtime
+                ? "加賽開始！先命中對手頭部者獲勝。"
+                : "跳躍或衝撞對手駕駛頭部即可得分！";
         }
 
-        function roundEnded(winner) {
+        function finishMatch(playerWon, message) {
+            matchOver = true;
+            roundTimer = 0;
+            statusElement.textContent =
+                message ||
+                (
+                    playerWon
+                        ? "比賽獲勝！按平台「重新開始」再來一場。"
+                        : "比賽結束！按平台「重新開始」再挑戰。"
+                );
+            api.recordScore(playerWins);
+        }
+
+        function handleHeadHit(playerHitRivalHead, rivalHitPlayerHead) {
             if (!roundInProgress || matchOver) {
                 return;
             }
 
             roundInProgress = false;
             roundTimer = roundPause;
+            flashTimer = 0.24;
 
-            if (winner === "player") {
-                playerWins++;
-                statusElement.textContent =
-                    `漂亮的衝撞！你贏下這回合（${playerWins} : ${rivalWins}）。`;
-            } else if (winner === "rival") {
-                rivalWins++;
-                statusElement.textContent =
-                    `對手贏下這回合（${playerWins} : ${rivalWins}），再接再厲！`;
+            const rivalHead = getHeadPosition(rival);
+            const playerHead = getHeadPosition(player);
+
+            if (playerHitRivalHead && rivalHitPlayerHead) {
+                lastImpact = {
+                    x: (playerHead.x + rivalHead.x) / 2,
+                    y: (playerHead.y + rivalHead.y) / 2
+                };
+            } else if (playerHitRivalHead) {
+                lastImpact = {
+                    x: rivalHead.x,
+                    y: rivalHead.y
+                };
             } else {
+                lastImpact = {
+                    x: playerHead.x,
+                    y: playerHead.y
+                };
+            }
+
+            if (overtime) {
+                if (playerHitRivalHead && rivalHitPlayerHead) {
+                    statusElement.textContent =
+                        "加賽同時命中頭部！重打加賽，先命中對手頭部者獲勝！";
+                    updateHud();
+                    return;
+                }
+
+                if (playerHitRivalHead) {
+                    playerWins++;
+                    updateHud();
+                    api.updateScore(playerWins);
+                    finishMatch(
+                        true,
+                        "加賽命中對手頭部！你贏得比賽！按平台「重新開始」再來一場。"
+                    );
+                } else {
+                    rivalWins++;
+                    updateHud();
+                    api.updateScore(playerWins);
+                    finishMatch(
+                        false,
+                        "加賽被對手命中頭部，比賽結束！按平台「重新開始」再挑戰。"
+                    );
+                }
+
+                return;
+            }
+
+            if (playerHitRivalHead) {
+                playerWins++;
+            }
+
+            if (rivalHitPlayerHead) {
+                rivalWins++;
+            }
+
+            api.updateScore(playerWins);
+
+            if (playerWins >= winsNeeded && rivalWins >= winsNeeded) {
+                overtime = true;
                 statusElement.textContent =
-                    "平手！準備再來一回合。";
+                    `雙方同時命中頭部（${playerWins} : ${rivalWins}）！進入加賽，先命中對手頭部者獲勝！`;
+                updateHud();
+                return;
             }
 
             updateHud();
-            api.updateScore(playerWins);
 
-            if (playerWins >= winsNeeded || rivalWins >= winsNeeded) {
-                matchOver = true;
-                roundTimer = 0;
+            if (playerWins >= winsNeeded) {
+                finishMatch(true);
+                return;
+            }
+
+            if (rivalWins >= winsNeeded) {
+                finishMatch(false);
+                return;
+            }
+
+            if (playerHitRivalHead && rivalHitPlayerHead) {
                 statusElement.textContent =
-                    playerWins >= winsNeeded
-                        ? "比賽獲勝！按平台「重新開始」再來一場。"
-                        : "比賽結束！按平台「重新開始」再挑戰。";
-                api.recordScore(playerWins);
+                    `雙方同時命中頭部！各得 1 分（${playerWins} : ${rivalWins}）。`;
+            } else if (playerHitRivalHead) {
+                statusElement.textContent =
+                    `命中對手頭部！你得 1 分（${playerWins} : ${rivalWins}）。`;
+            } else {
+                statusElement.textContent =
+                    `對手命中了你的頭部（${playerWins} : ${rivalWins}），再接再厲！`;
             }
         }
 
-        function applyDamage(car) {
-            car.durability = Math.max(0, car.durability - 1);
-            flashTimer = 0.18;
+        function getHeadPosition(car) {
+            const localX = car.facing > 0 ? 3 : -3;
+            const localY = -carHeight * 0.5;
+            const cos = Math.cos(car.angle);
+            const sin = Math.sin(car.angle);
+
+            return {
+                x: car.x + localX * cos - localY * sin,
+                y: car.y + localX * sin + localY * cos,
+                radius: headRadius
+            };
+        }
+
+        function didCarHitHead(attacker, target) {
+            const head = getHeadPosition(target);
+            const dx = head.x - attacker.x;
+            const dy = head.y - attacker.y;
+            const cos = Math.cos(-attacker.angle);
+            const sin = Math.sin(-attacker.angle);
+            const localX = dx * cos - dy * sin;
+            const localY = dx * sin + dy * cos;
+
+            const minX = -carHalfWidth + 2;
+            const maxX = carHalfWidth - 2;
+            const minY = -12;
+            const maxY = carHalfHeight + 10;
+
+            const closestX = Math.max(minX, Math.min(maxX, localX));
+            const closestY = Math.max(minY, Math.min(maxY, localY));
+            const offsetX = localX - closestX;
+            const offsetY = localY - closestY;
+
+            return (
+                offsetX * offsetX + offsetY * offsetY <=
+                head.radius * head.radius
+            );
         }
 
         function resolveCarCollision() {
+            const playerHitRivalHead = didCarHitHead(player, rival);
+            const rivalHitPlayerHead = didCarHitHead(rival, player);
+
+            if (playerHitRivalHead || rivalHitPlayerHead) {
+                handleHeadHit(playerHitRivalHead, rivalHitPlayerHead);
+                return;
+            }
+
             const horizontalDistance = rival.x - player.x;
             const verticalDistance = rival.y - player.y;
 
@@ -308,53 +436,6 @@ window.MiniArcadeGames.driveAhead = {
                 closingSpeed / 460,
                 1.4
             );
-
-            if (collisionTimer > 0 || closingSpeed < 205) {
-                return;
-            }
-
-            collisionTimer = collisionCooldown;
-            lastImpact = {
-                x: (player.x + rival.x) / 2,
-                y: (player.y + rival.y) / 2
-            };
-
-            const playerAttack = Math.max(
-                0,
-                player.velocityX * sign
-            );
-            const rivalAttack = Math.max(
-                0,
-                -rival.velocityX * sign
-            );
-            const attackDifference =
-                playerAttack - rivalAttack;
-
-            if (attackDifference > 26) {
-                applyDamage(rival);
-                statusElement.textContent =
-                    "命中對手！繼續保持速度。";
-            } else if (attackDifference < -26) {
-                applyDamage(player);
-                statusElement.textContent =
-                    "對手撞中了你！小心迎戰。";
-            } else {
-                applyDamage(player);
-                applyDamage(rival);
-                statusElement.textContent =
-                    "猛烈的正面碰撞！雙方都受到傷害。";
-            }
-
-            if (
-                player.durability === 0 &&
-                rival.durability === 0
-            ) {
-                roundEnded("tie");
-            } else if (player.durability === 0) {
-                roundEnded("rival");
-            } else if (rival.durability === 0) {
-                roundEnded("player");
-            }
         }
 
         function jump(car) {
@@ -485,13 +566,6 @@ window.MiniArcadeGames.driveAhead = {
                 flashTimer = Math.max(
                     0,
                     flashTimer - deltaSeconds
-                );
-            }
-
-            if (collisionTimer > 0) {
-                collisionTimer = Math.max(
-                    0,
-                    collisionTimer - deltaSeconds
                 );
             }
 
@@ -758,42 +832,6 @@ window.MiniArcadeGames.driveAhead = {
             context.fill();
 
             context.restore();
-
-            drawDurability(car);
-        }
-
-        function drawDurability(car) {
-            const barWidth = 62;
-            const barHeight = 6;
-            const x = car.x - barWidth / 2;
-            const y = car.y - carHalfHeight - 23;
-
-            context.fillStyle = "rgba(30, 43, 43, 0.17)";
-            drawRoundedRect(
-                x - 2,
-                y - 2,
-                barWidth + 4,
-                barHeight + 4,
-                5
-            );
-            context.fill();
-
-            for (let index = 0; index < 3; index++) {
-                context.fillStyle = index < car.durability
-                    ? car.team === "player"
-                        ? "#2d9d8f"
-                        : "#d86451"
-                    : "rgba(73, 83, 82, 0.18)";
-
-                drawRoundedRect(
-                    x + index * 21,
-                    y,
-                    18,
-                    barHeight,
-                    3
-                );
-                context.fill();
-            }
         }
 
         function drawImpact() {
@@ -802,7 +840,7 @@ window.MiniArcadeGames.driveAhead = {
             }
 
             context.save();
-            context.globalAlpha = flashTimer / 0.18;
+            context.globalAlpha = flashTimer / 0.24;
             context.strokeStyle = "#fff7d1";
             context.lineWidth = 4;
 
@@ -884,15 +922,17 @@ window.MiniArcadeGames.driveAhead = {
                 );
             } else if (matchOver) {
                 drawOverlay(
-                    playerWins >= winsNeeded
+                    playerWins > rivalWins
                         ? "你贏得比賽！"
                         : "比賽結束",
                     `${playerWins} : ${rivalWins}　按平台「重新開始」再來一場`
                 );
             } else if (!roundInProgress) {
                 drawOverlay(
-                    "下一回合",
-                    `${playerWins} : ${rivalWins}`
+                    overtime ? "加賽（突然死亡）" : "下一回合",
+                    overtime
+                        ? `${playerWins} : ${rivalWins}　先命中對手頭部者獲勝`
+                        : `${playerWins} : ${rivalWins}`
                 );
             }
         }
@@ -1019,8 +1059,9 @@ window.MiniArcadeGames.driveAhead = {
                 stopAnimation();
                 statusElement.textContent = "已暫停";
             } else {
-                statusElement.textContent =
-                    "加速衝撞，或跳起來避開對手！";
+                statusElement.textContent = overtime
+                    ? "加賽進行中！先命中對手頭部者獲勝。"
+                    : "跳躍或衝撞對手駕駛頭部即可得分！";
                 startAnimation();
             }
 
@@ -1082,7 +1123,7 @@ window.MiniArcadeGames.driveAhead = {
         updateHud();
         api.updateScore(0);
         statusElement.textContent =
-            "加速衝撞，或跳起來避開對手！";
+            "跳躍或衝撞對手駕駛頭部即可得分！";
         draw();
         startAnimation();
 
