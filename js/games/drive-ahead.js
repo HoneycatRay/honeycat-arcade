@@ -58,6 +58,7 @@ window.MiniArcadeGames.driveAhead = {
         const jumpVelocity = -485;
         const winsNeeded = 3;
         const headRadius = 10;
+        const headHitReach = 22;
         const roundPause = 1.35;
         const palette = {
             player: {
@@ -374,8 +375,14 @@ window.MiniArcadeGames.driveAhead = {
             const localX = dx * cos - dy * sin;
             const localY = dx * sin + dy * cos;
 
-            const minX = -carHalfWidth + 2;
-            const maxX = carHalfWidth - 2;
+            const minX =
+                -carHalfWidth +
+                2 -
+                (attacker.facing < 0 ? headHitReach : 0);
+            const maxX =
+                carHalfWidth -
+                2 +
+                (attacker.facing > 0 ? headHitReach : 0);
             const minY = -12;
             const maxY = carHalfHeight + 10;
 
