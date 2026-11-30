@@ -176,6 +176,11 @@ window.MiniArcadeGames.driveAhead = {
 
             const pointerDown = event => {
                 event.preventDefault();
+
+                if (destroyed || paused || matchOver) {
+                    return;
+                }
+
                 button.setPointerCapture(event.pointerId);
                 heldPointers.set(event.pointerId, keys);
 
@@ -221,6 +226,24 @@ window.MiniArcadeGames.driveAhead = {
             return inputs;
         }
 
+        function clearInputs() {
+            pressedKeys.clear();
+            heldPointers.forEach((_, pointerId) => {
+                buttonBindings.forEach(({ button }) => {
+                    if (
+                        typeof button.hasPointerCapture === "function" &&
+                        button.hasPointerCapture(pointerId)
+                    ) {
+                        button.releasePointerCapture(pointerId);
+                    }
+                });
+            });
+            heldPointers.clear();
+            buttonBindings.forEach(({ button }) => {
+                button.classList.remove("is-pressed");
+            });
+        }
+
         function updateHud() {
             roundDisplay.textContent =
                 `你 ${playerWins} : ${rivalWins} 對手`;
@@ -243,6 +266,7 @@ window.MiniArcadeGames.driveAhead = {
         function finishMatch(playerWon, message) {
             matchOver = true;
             roundTimer = 0;
+            clearInputs();
             statusElement.textContent =
                 message ||
                 (
@@ -1005,7 +1029,12 @@ window.MiniArcadeGames.driveAhead = {
                 " "
             ];
 
-            if (!controlKeys.includes(key) || matchOver) {
+            if (
+                !controlKeys.includes(key) ||
+                destroyed ||
+                paused ||
+                matchOver
+            ) {
                 return;
             }
 
@@ -1015,14 +1044,14 @@ window.MiniArcadeGames.driveAhead = {
                 if (!event.repeat) {
                     if (jump(player)) {
                         api.reportValidAction?.();
-                    } else if (roundInProgress && !paused) {
+                    } else if (roundInProgress) {
                         api.reportInvalidAction?.();
                     }
                 }
             } else {
                 pressedKeys.add(key);
 
-                if (!event.repeat && roundInProgress && !paused) {
+                if (!event.repeat && roundInProgress) {
                     api.reportValidAction?.();
                 }
             }
@@ -1035,6 +1064,10 @@ window.MiniArcadeGames.driveAhead = {
         }
 
         function handlePointerDown(event) {
+            if (destroyed || paused || matchOver) {
+                return;
+            }
+
             event.preventDefault();
             canvas.focus();
 
@@ -1052,11 +1085,7 @@ window.MiniArcadeGames.driveAhead = {
         }
 
         function handleWindowBlur() {
-            pressedKeys.clear();
-            heldPointers.clear();
-            buttonBindings.forEach(({ button }) => {
-                button.classList.remove("is-pressed");
-            });
+            clearInputs();
         }
 
         function togglePause() {
@@ -1067,9 +1096,11 @@ window.MiniArcadeGames.driveAhead = {
             paused = !paused;
 
             if (paused) {
+                clearInputs();
                 stopAnimation();
                 statusElement.textContent = "已暫停";
             } else {
+                clearInputs();
                 statusElement.textContent = overtime
                     ? "加賽進行中！先命中對手頭部者獲勝。"
                     : "跳躍或衝撞對手駕駛頭部即可得分！";
@@ -1086,8 +1117,7 @@ window.MiniArcadeGames.driveAhead = {
 
             destroyed = true;
             stopAnimation();
-            pressedKeys.clear();
-            heldPointers.clear();
+            clearInputs();
 
             document.removeEventListener(
                 "keydown",
