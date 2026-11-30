@@ -495,6 +495,7 @@ window.MiniArcadeGames.game2048 = {
 
         return {
             togglePause,
+            isPaused: () => paused,
             destroy
         };
     }

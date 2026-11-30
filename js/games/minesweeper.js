@@ -581,6 +581,7 @@ window.MiniArcadeGames.minesweeper = {
                 paused ||
                 gameOver ||
                 destroyed ||
+                event.pointerType !== "touch" ||
                 (event.button !== undefined && event.button !== 0)
             ) {
                 return;
@@ -834,6 +835,7 @@ window.MiniArcadeGames.minesweeper = {
 
         return {
             togglePause,
+            isPaused: () => paused,
             destroy
         };
     }

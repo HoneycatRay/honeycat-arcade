@@ -930,6 +930,7 @@ window.MiniArcadeGames.snake = {
 
         return {
             togglePause,
+            isPaused: () => paused,
             refresh: draw,
             destroy
         };
