@@ -1038,6 +1038,10 @@ window.MiniArcadeGames.driveAhead = {
             event.preventDefault();
             canvas.focus();
 
+            if (event.pointerType === "touch") {
+                wrapper.classList.add("is-touch");
+            }
+
             if (event.button === 0) {
                 if (jump(player)) {
                     api.reportValidAction?.();
