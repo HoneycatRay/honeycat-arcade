@@ -10,8 +10,10 @@
 .snake-game {
     width: 100%;
     display: flex;
+    flex-direction: column;
     justify-content: center;
     align-items: center;
+    gap: 12px;
     padding: 8px;
 }
 
@@ -43,6 +45,65 @@
         0 2px 8px rgba(0, 0, 0, 0.06);
 
     touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+}
+
+/* =========================================
+   Touch Controls
+   ========================================= */
+
+.snake-touch-controls {
+    display: none;
+    grid-template-columns: repeat(3, minmax(56px, 1fr));
+    grid-template-areas:
+        ". up ."
+        "left down right";
+    gap: 8px;
+    width: min(100%, 248px);
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.snake-control-button {
+    min-height: 48px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--surface);
+    color: var(--text-primary);
+    font-size: 20px;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    transition: transform 80ms ease, background-color 80ms ease;
+}
+
+.snake-control-button.is-up {
+    grid-area: up;
+}
+
+.snake-control-button.is-left {
+    grid-area: left;
+}
+
+.snake-control-button.is-down {
+    grid-area: down;
+}
+
+.snake-control-button.is-right {
+    grid-area: right;
+}
+
+.snake-control-button.is-pressed,
+.snake-control-button:active {
+    border-color: var(--accent);
+    background: var(--surface-solid);
+    transform: scale(0.95);
 }
 
 /* Dark Mode */
@@ -56,23 +117,91 @@
 }
 
 /* =========================================
-   Small Screen
+   Touch & Small Screen
    ========================================= */
+
+:where(.snake-game.is-touch) {
+    gap: 10px;
+    padding: 4px;
+}
+
+:where(.snake-game.is-touch) .snake-canvas {
+    width: min(460px, 100%, calc(92vh - 340px));
+    width: min(460px, 100%, calc(92dvh - 340px));
+    max-height: calc(92vh - 340px);
+    max-height: calc(92dvh - 340px);
+}
+
+:where(.snake-game.is-touch) .snake-touch-controls {
+    display: grid;
+}
+
+@media (max-width: 600px),
+    (hover: none) and (pointer: coarse),
+    (any-pointer: coarse) and (max-width: 1180px) {
+    .snake-game {
+        gap: 10px;
+        padding: 4px;
+    }
+
+    .snake-canvas {
+        width: min(460px, 100%, calc(92vh - 340px));
+        width: min(460px, 100%, calc(92dvh - 340px));
+        max-height: calc(92vh - 340px);
+        max-height: calc(92dvh - 340px);
+    }
+
+    .snake-touch-controls {
+        display: grid;
+    }
+}
 
 @media (max-width: 600px) {
     .snake-game {
+        gap: 8px;
         padding: 0;
     }
 
     .snake-canvas {
         border-radius: 18px;
+        width: min(420px, 100%, calc(90vh - 300px));
+        width: min(420px, 100%, calc(90dvh - 300px));
+        max-height: calc(90vh - 300px);
+        max-height: calc(90dvh - 300px);
+    }
 
-        width: min(500px, 100%, calc(95vh - 190px));
+    .snake-touch-controls {
+        width: min(100%, 228px);
+        gap: 7px;
+    }
 
-        width: min(500px, 100%, calc(95dvh - 190px));
+    .snake-control-button {
+        min-height: 44px;
+    }
+}
 
-        max-height: calc(95vh - 190px);
+@media (max-height: 560px) {
+    .snake-game {
+        flex-direction: row;
+        gap: 14px;
+        padding: 0;
+    }
 
-        max-height: calc(95dvh - 190px);
+    .snake-canvas {
+        width: min(320px, 54vw, calc(86vh - 150px));
+        width: min(320px, 54vw, calc(86dvh - 150px));
+        max-height: calc(86vh - 150px);
+        max-height: calc(86dvh - 150px);
+        border-radius: 16px;
+    }
+
+    .snake-touch-controls {
+        width: min(40vw, 196px);
+        gap: 6px;
+    }
+
+    .snake-control-button {
+        min-height: 38px;
+        font-size: 17px;
     }
 }

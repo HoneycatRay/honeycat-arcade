@@ -31,7 +31,7 @@ window.MiniArcadeGames.driveAhead = {
             <li>← / A：向左行駛</li>
             <li>→ / D：向右行駛</li>
             <li>↑ / W / 空白鍵：跳躍</li>
-            <li>手機或平板：使用畫面下方的方向與跳躍按鈕</li>
+            <li>手機或平板：拖曳左側虛擬搖桿控制左右移動（向上推或點擊右側「跳」按鈕可跳躍）</li>
         </ul>
 
         <p>
@@ -115,6 +115,7 @@ window.MiniArcadeGames.driveAhead = {
 
         const pressedKeys = new Set();
         const heldPointers = new Map();
+        let joystickInput = { x: 0, y: 0, active: false };
         let playerWins = 0;
         let rivalWins = 0;
         let player = createCar("player", 190, 1);
@@ -148,6 +149,174 @@ window.MiniArcadeGames.driveAhead = {
             };
         }
 
+        function createVirtualJoystick({
+            label,
+            deadzone = 0.18,
+            isDisabled,
+            onTouchDetected,
+            onChange
+        }) {
+            const root = document.createElement("div");
+            const base = document.createElement("div");
+            const knob = document.createElement("div");
+            const hintLeft = document.createElement("span");
+            const hintUp = document.createElement("span");
+            const hintRight = document.createElement("span");
+
+            root.className = "drive-ahead-joystick";
+            root.setAttribute("role", "group");
+            root.setAttribute("aria-label", label);
+            base.className = "drive-ahead-joystick-base";
+            knob.className = "drive-ahead-joystick-knob";
+            hintLeft.className = "drive-ahead-joystick-hint is-left";
+            hintLeft.textContent = "←";
+            hintLeft.setAttribute("aria-hidden", "true");
+            hintUp.className = "drive-ahead-joystick-hint is-up";
+            hintUp.textContent = "↑";
+            hintUp.setAttribute("aria-hidden", "true");
+            hintRight.className = "drive-ahead-joystick-hint is-right";
+            hintRight.textContent = "→";
+            hintRight.setAttribute("aria-hidden", "true");
+
+            base.appendChild(hintLeft);
+            base.appendChild(hintUp);
+            base.appendChild(hintRight);
+            base.appendChild(knob);
+            root.appendChild(base);
+
+            let activePointerId = null;
+
+            function emit(x, y, active) {
+                onChange?.({ x, y, active });
+            }
+
+            function updateFromClientPoint(clientX, clientY) {
+                const rect = base.getBoundingClientRect();
+                const knobWidth = knob.offsetWidth || 44;
+                const maxRadius = Math.max(
+                    16,
+                    (Math.min(rect.width, rect.height) - knobWidth) / 2
+                );
+                const centerX = rect.left + rect.width / 2;
+                const centerY = rect.top + rect.height / 2;
+                let dx = clientX - centerX;
+                let dy = clientY - centerY;
+                const distance = Math.hypot(dx, dy);
+
+                if (distance > maxRadius && distance > 0) {
+                    const scale = maxRadius / distance;
+                    dx *= scale;
+                    dy *= scale;
+                }
+
+                knob.style.transform = `translate(${dx}px, ${dy}px)`;
+
+                const rawX = maxRadius > 0 ? dx / maxRadius : 0;
+                const rawY = maxRadius > 0 ? dy / maxRadius : 0;
+                const magnitude = Math.hypot(rawX, rawY);
+
+                if (magnitude < deadzone) {
+                    emit(0, 0, true);
+                    return;
+                }
+
+                emit(
+                    Math.max(-1, Math.min(1, rawX)),
+                    Math.max(-1, Math.min(1, rawY)),
+                    true
+                );
+            }
+
+            function reset() {
+                if (
+                    activePointerId !== null &&
+                    typeof base.hasPointerCapture === "function" &&
+                    base.hasPointerCapture(activePointerId)
+                ) {
+                    base.releasePointerCapture(activePointerId);
+                }
+
+                activePointerId = null;
+                base.classList.remove("is-active");
+                knob.style.transform = "translate(0px, 0px)";
+                emit(0, 0, false);
+            }
+
+            const handlePointerDown = event => {
+                if (event.button !== undefined && event.button !== 0) {
+                    return;
+                }
+
+                event.preventDefault();
+
+                if (event.pointerType === "touch") {
+                    onTouchDetected?.();
+                }
+
+                if (isDisabled?.()) {
+                    return;
+                }
+
+                activePointerId = event.pointerId;
+                base.classList.add("is-active");
+
+                try {
+                    base.setPointerCapture(event.pointerId);
+                } catch {
+                    // Synthetic events without an active pointer may not support capture.
+                }
+
+                updateFromClientPoint(event.clientX, event.clientY);
+            };
+
+            const handlePointerMove = event => {
+                if (event.pointerId !== activePointerId) {
+                    return;
+                }
+
+                event.preventDefault();
+
+                if (isDisabled?.()) {
+                    reset();
+                    return;
+                }
+
+                updateFromClientPoint(event.clientX, event.clientY);
+            };
+
+            const handlePointerEnd = event => {
+                if (event.pointerId !== activePointerId) {
+                    return;
+                }
+
+                reset();
+            };
+
+            base.addEventListener("pointerdown", handlePointerDown);
+            base.addEventListener("pointermove", handlePointerMove);
+            base.addEventListener("pointerup", handlePointerEnd);
+            base.addEventListener("pointercancel", handlePointerEnd);
+            base.addEventListener("lostpointercapture", handlePointerEnd);
+
+            function destroy() {
+                reset();
+                base.removeEventListener("pointerdown", handlePointerDown);
+                base.removeEventListener("pointermove", handlePointerMove);
+                base.removeEventListener("pointerup", handlePointerEnd);
+                base.removeEventListener("pointercancel", handlePointerEnd);
+                base.removeEventListener(
+                    "lostpointercapture",
+                    handlePointerEnd
+                );
+            }
+
+            return {
+                element: root,
+                reset,
+                destroy
+            };
+        }
+
         function createControl(label, keys, isJump = false) {
             const button = document.createElement("button");
 
@@ -167,11 +336,27 @@ window.MiniArcadeGames.driveAhead = {
 
             const pointerDown = event => {
                 event.preventDefault();
-                button.setPointerCapture(event.pointerId);
+
+                if (event.pointerType === "touch") {
+                    wrapper.classList.add("is-touch");
+                }
+
+                if (destroyed || paused || matchOver) {
+                    return;
+                }
+
+                try {
+                    button.setPointerCapture(event.pointerId);
+                } catch {
+                    // Synthetic events without an active pointer may not support capture.
+                }
+
                 heldPointers.set(event.pointerId, keys);
 
                 if (isJump) {
-                    jump(player);
+                    if (jump(player)) {
+                        api.reportValidAction?.();
+                    }
                 }
 
                 button.classList.add("is-pressed");
@@ -194,9 +379,26 @@ window.MiniArcadeGames.driveAhead = {
             });
         }
 
-        createControl("←", ["left"]);
+        const joystick = createVirtualJoystick({
+            label: "駕駛虛擬搖桿",
+            isDisabled: () => destroyed || paused || matchOver,
+            onTouchDetected: () => wrapper.classList.add("is-touch"),
+            onChange: nextState => {
+                const wasActive = joystickInput.active;
+                joystickInput = nextState;
+
+                if (!wasActive && nextState.active && roundInProgress) {
+                    api.reportValidAction?.();
+                }
+
+                if (nextState.active && nextState.y <= -0.55) {
+                    jump(player);
+                }
+            }
+        });
+
+        controls.appendChild(joystick.element);
         createControl("跳", ["jump"], true);
-        createControl("→", ["right"]);
 
         function isKeyDown(...keys) {
             return keys.some(key => pressedKeys.has(key));
@@ -210,6 +412,25 @@ window.MiniArcadeGames.driveAhead = {
             });
 
             return inputs;
+        }
+
+        function clearInputs() {
+            pressedKeys.clear();
+            heldPointers.forEach((_, pointerId) => {
+                buttonBindings.forEach(({ button }) => {
+                    if (
+                        typeof button.hasPointerCapture === "function" &&
+                        button.hasPointerCapture(pointerId)
+                    ) {
+                        button.releasePointerCapture(pointerId);
+                    }
+                });
+            });
+            heldPointers.clear();
+            buttonBindings.forEach(({ button }) => {
+                button.classList.remove("is-pressed");
+            });
+            joystick.reset();
         }
 
         function updateHud() {
@@ -257,6 +478,7 @@ window.MiniArcadeGames.driveAhead = {
             if (playerWins >= winsNeeded || rivalWins >= winsNeeded) {
                 matchOver = true;
                 roundTimer = 0;
+                clearInputs();
                 statusElement.textContent =
                     playerWins >= winsNeeded
                         ? "比賽獲勝！按平台「重新開始」再來一場。"
@@ -378,7 +600,7 @@ window.MiniArcadeGames.driveAhead = {
             if (directionInput !== 0) {
                 car.velocityX +=
                     acceleration * directionInput * deltaSeconds;
-                car.facing = directionInput;
+                car.facing = directionInput > 0 ? 1 : -1;
 
                 if (!car.grounded) {
                     car.angularVelocity +=
@@ -517,19 +739,28 @@ window.MiniArcadeGames.driveAhead = {
                 isKeyDown("arrowright", "d") ||
                 pointerInputs.has("right");
 
-            const directionInput =
+            let directionInput =
                 movingLeft === movingRight
                     ? 0
                     : movingLeft
                         ? -1
                         : 1;
 
+            if (
+                directionInput === 0 &&
+                joystickInput.active &&
+                Math.abs(joystickInput.x) > 0
+            ) {
+                directionInput = joystickInput.x;
+            }
+
             updateCar(player, deltaSeconds, directionInput);
             updateRival(deltaSeconds);
 
             const wantsJump =
                 isKeyDown("arrowup", "w", " ") ||
-                pointerInputs.has("jump");
+                pointerInputs.has("jump") ||
+                (joystickInput.active && joystickInput.y <= -0.55);
 
             if (wantsJump && player.grounded) {
                 jump(player);
@@ -988,6 +1219,14 @@ window.MiniArcadeGames.driveAhead = {
         }
 
         function handlePointerDown(event) {
+            if (event.pointerType === "touch") {
+                wrapper.classList.add("is-touch");
+            }
+
+            if (destroyed || paused || matchOver) {
+                return;
+            }
+
             event.preventDefault();
             canvas.focus();
 
@@ -1001,11 +1240,7 @@ window.MiniArcadeGames.driveAhead = {
         }
 
         function handleWindowBlur() {
-            pressedKeys.clear();
-            heldPointers.clear();
-            buttonBindings.forEach(({ button }) => {
-                button.classList.remove("is-pressed");
-            });
+            clearInputs();
         }
 
         function togglePause() {
@@ -1016,9 +1251,11 @@ window.MiniArcadeGames.driveAhead = {
             paused = !paused;
 
             if (paused) {
+                clearInputs();
                 stopAnimation();
                 statusElement.textContent = "已暫停";
             } else {
+                clearInputs();
                 statusElement.textContent =
                     "加速衝撞，或跳起來避開對手！";
                 startAnimation();
@@ -1034,8 +1271,8 @@ window.MiniArcadeGames.driveAhead = {
 
             destroyed = true;
             stopAnimation();
-            pressedKeys.clear();
-            heldPointers.clear();
+            clearInputs();
+            joystick.destroy();
 
             document.removeEventListener(
                 "keydown",

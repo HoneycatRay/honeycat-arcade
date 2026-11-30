@@ -40,6 +40,8 @@
         0 2px 8px rgba(0, 0, 0, 0.06);
     touch-action: none;
     user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
 }
 
 .tile-2048 {
@@ -140,5 +142,21 @@
     .board-2048 {
         width: min(100%, calc(95vh - 205px));
         width: min(100%, calc(95dvh - 205px));
+        height: min(100%, calc(95vh - 205px));
+        height: min(100%, calc(95dvh - 205px));
+        gap: clamp(4px, 1.4vh, 8px);
+        padding: clamp(5px, 1.5vh, 8px);
+    }
+
+    .tile-2048 {
+        font-size: clamp(14px, 4.2vh, 24px);
+    }
+
+    .tile-2048[data-value="128"],
+    .tile-2048[data-value="256"],
+    .tile-2048[data-value="512"],
+    .tile-2048[data-value="1024"],
+    .tile-2048[data-value="2048"] {
+        font-size: clamp(11px, 3.2vh, 18px);
     }
 }
