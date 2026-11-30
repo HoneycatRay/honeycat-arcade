@@ -125,6 +125,7 @@
     let hasReportedValidActionForHint = false;
 
     let currentGameIsOver = false;
+    let pausedByInstructions = false;
 
     const SORT_MODE_SETTING = "miniArcade_gameSortMode";
     const SORT_DIRECTION_SETTING_PREFIX =
@@ -523,6 +524,7 @@
 
         currentGame = game;
         currentGameIsOver = false;
+        pausedByInstructions = false;
         resetInvalidActionHint();
 
         gameTitle.textContent =
@@ -585,6 +587,7 @@
 
         currentGame = null;
         currentGameIsOver = false;
+        pausedByInstructions = false;
 
         gameModal.classList.add("hidden");
         gameModal.classList.remove(
@@ -799,6 +802,21 @@
        Pause
        ========================================= */
 
+    function isCurrentGamePaused() {
+        if (
+            currentGameInstance &&
+            typeof currentGameInstance.isPaused === "function"
+        ) {
+            return Boolean(currentGameInstance.isPaused());
+        }
+
+        return false;
+    }
+
+    function isInstructionsOpen() {
+        return instructionsModal.classList.contains("is-open");
+    }
+
     function togglePause() {
 
         if (
@@ -820,6 +838,8 @@
             return;
         }
 
+        const wasAlreadyOpen = isInstructionsOpen();
+
         resetInvalidActionHint();
 
         instructionsContent.innerHTML =
@@ -829,14 +849,46 @@
         instructionsModal.classList.add(
             "is-open"
         );
+
+        if (document.activeElement instanceof HTMLElement) {
+            document.activeElement.blur();
+        }
+
+        if (
+            !wasAlreadyOpen &&
+            !currentGameIsOver &&
+            currentGameInstance &&
+            typeof currentGameInstance.togglePause === "function" &&
+            !isCurrentGamePaused()
+        ) {
+            currentGameInstance.togglePause();
+            pausedByInstructions = isCurrentGamePaused();
+        }
     }
 
     function hideInstructions() {
+
+        if (!isInstructionsOpen()) {
+            return;
+        }
 
         instructionsModal.classList.add("hidden");
         instructionsModal.classList.remove(
             "is-open"
         );
+
+        const shouldResume = pausedByInstructions;
+        pausedByInstructions = false;
+
+        if (
+            shouldResume &&
+            !currentGameIsOver &&
+            currentGameInstance &&
+            typeof currentGameInstance.togglePause === "function" &&
+            isCurrentGamePaused()
+        ) {
+            currentGameInstance.togglePause();
+        }
     }
 
     /* =========================================
@@ -1121,6 +1173,27 @@
                     hideInstructions();
                 }
             }
+        );
+
+        /* 說明視窗開啟時攔截遊戲鍵盤輸入 */
+
+        window.addEventListener(
+            "keydown",
+            event => {
+                if (!isInstructionsOpen()) {
+                    return;
+                }
+
+                if (event.key === "Escape") {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    hideInstructions();
+                    return;
+                }
+
+                event.stopPropagation();
+            },
+            true
         );
 
         /* Escape */

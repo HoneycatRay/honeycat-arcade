@@ -705,6 +705,7 @@ window.MiniArcadeGames.minesweeper = {
 
         return {
             togglePause,
+            isPaused: () => paused,
             destroy
         };
     }
