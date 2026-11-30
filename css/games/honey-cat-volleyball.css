@@ -1,0 +1,267 @@
+/**
+ * Mini Arcade
+ * Honey Cat Volleyball Game Styles
+ */
+
+.honey-cat-volleyball-game {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    width: min(100%, 900px);
+    margin: auto;
+}
+
+.honey-cat-volleyball-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    width: 100%;
+}
+
+.honey-cat-volleyball-field {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.honey-cat-volleyball-field[hidden] {
+    display: none;
+}
+
+.honey-cat-volleyball-label {
+    color: var(--text-secondary);
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.honey-cat-volleyball-select {
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface-solid);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 13px;
+    line-height: 1;
+    cursor: pointer;
+    transition:
+        background var(--transition),
+        border-color var(--transition);
+}
+
+.honey-cat-volleyball-select:hover {
+    background: var(--surface);
+}
+
+.honey-cat-volleyball-scoreboard {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 14px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--text-primary);
+    font-size: 13px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+}
+
+.honey-cat-volleyball-canvas {
+    display: block;
+    width: min(100%, 820px, calc((92vh - 280px) * 1.64));
+    width: min(100%, 820px, calc((92dvh - 280px) * 1.64));
+    height: auto;
+    aspect-ratio: 820 / 500;
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    background: #d8eef8;
+    box-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.12),
+        0 2px 8px rgba(0, 0, 0, 0.06);
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+[data-theme="dark"] .honey-cat-volleyball-canvas {
+    background: #1f2d45;
+    box-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.42),
+        0 2px 8px rgba(0, 0, 0, 0.24);
+}
+
+.honey-cat-volleyball-canvas:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+}
+
+.honey-cat-volleyball-status {
+    min-height: 1.5em;
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 14px;
+    line-height: 1.5;
+    text-align: center;
+}
+
+.honey-cat-volleyball-controls {
+    display: none;
+    grid-template-columns: repeat(4, minmax(64px, 1fr));
+    gap: 10px;
+    width: min(100%, 520px);
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.honey-cat-volleyball-control {
+    min-height: 50px;
+    padding: 0 10px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--surface);
+    color: var(--text-primary);
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    transition:
+        transform 100ms ease,
+        background var(--transition);
+}
+
+.honey-cat-volleyball-control.is-pressed,
+.honey-cat-volleyball-control:active {
+    background: var(--surface-solid);
+    transform: scale(0.96);
+}
+
+.honey-cat-volleyball-control-action {
+    background: var(--accent);
+    border-color: transparent;
+    color: #fff;
+}
+
+.honey-cat-volleyball-control-action.is-pressed,
+.honey-cat-volleyball-control-action:active {
+    background: var(--accent-hover);
+}
+
+:where(.honey-cat-volleyball-game.is-touch) {
+    gap: 8px;
+}
+
+:where(.honey-cat-volleyball-game.is-touch) .honey-cat-volleyball-canvas {
+    width: min(100%, 820px, calc((92vh - 365px) * 1.64));
+    width: min(100%, 820px, calc((92dvh - 365px) * 1.64));
+}
+
+:where(.honey-cat-volleyball-game.is-touch) .honey-cat-volleyball-controls {
+    display: grid;
+}
+
+@media (max-width: 600px),
+    (hover: none) and (pointer: coarse),
+    (any-pointer: coarse) and (max-width: 1180px) {
+    .honey-cat-volleyball-game {
+        gap: 8px;
+    }
+
+    .honey-cat-volleyball-canvas {
+        width: min(100%, 820px, calc((92vh - 365px) * 1.64));
+        width: min(100%, 820px, calc((92dvh - 365px) * 1.64));
+    }
+
+    .honey-cat-volleyball-controls {
+        display: grid;
+    }
+}
+
+@media (max-width: 600px) {
+    .honey-cat-volleyball-game {
+        gap: 7px;
+    }
+
+    .honey-cat-volleyball-toolbar {
+        gap: 6px 8px;
+    }
+
+    .honey-cat-volleyball-label {
+        font-size: 12px;
+    }
+
+    .honey-cat-volleyball-select {
+        height: 34px;
+        padding: 0 8px;
+        font-size: 12px;
+    }
+
+    .honey-cat-volleyball-scoreboard {
+        padding: 6px 12px;
+        font-size: 12px;
+    }
+
+    .honey-cat-volleyball-canvas {
+        width: min(100%, calc((86vh - 255px) * 1.64));
+        width: min(100%, calc((86dvh - 255px) * 1.64));
+        border-radius: 15px;
+    }
+
+    .honey-cat-volleyball-status {
+        font-size: 13px;
+    }
+
+    .honey-cat-volleyball-controls {
+        gap: 8px;
+        width: min(100%, 400px);
+    }
+
+    .honey-cat-volleyball-control {
+        min-height: 46px;
+        font-size: 15px;
+    }
+}
+
+@media (max-height: 560px) {
+    .honey-cat-volleyball-game {
+        gap: 5px;
+    }
+
+    .honey-cat-volleyball-toolbar {
+        gap: 6px;
+    }
+
+    .honey-cat-volleyball-select {
+        height: 30px;
+        padding: 0 8px;
+        font-size: 12px;
+    }
+
+    .honey-cat-volleyball-scoreboard {
+        padding: 4px 10px;
+        font-size: 12px;
+    }
+
+    .honey-cat-volleyball-canvas {
+        width: min(100%, max(260px, calc((84vh - 165px) * 1.64)));
+        width: min(100%, max(260px, calc((84dvh - 165px) * 1.64)));
+        border-radius: 14px;
+    }
+
+    .honey-cat-volleyball-status {
+        font-size: 12px;
+    }
+
+    .honey-cat-volleyball-control {
+        min-height: 38px;
+        font-size: 14px;
+    }
+}
