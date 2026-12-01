@@ -59,6 +59,7 @@ Mini-Arcade/
 │       └── favicon.svg
 ├── css/
 │   ├── main.css
+│   ├── virtual-joystick.css
 │   └── games/
 │       ├── 2048.css
 │       ├── drive-ahead.css
@@ -69,6 +70,7 @@ Mini-Arcade/
 ├── js/
 │   ├── app.js
 │   ├── storage.js
+│   ├── virtual-joystick.js
 │   └── games/
 │       ├── 2048.js
 │       ├── drive-ahead.js
@@ -167,9 +169,41 @@ return {
 ### 4. CSS 分層
 
 - 共用 UI：`css/main.css`
+- 平台可選用共用元件：`css/virtual-joystick.css`
 - 遊戲專屬樣式：`css/games/*.css`
 
 這有助於將平台與遊戲樣式分開，並讓新遊戲能獨立新增樣式檔案而不干擾既有 UI。
+
+### 5. 共用類比虛擬搖桿元件（可選用）
+
+平台提供 `js/virtual-joystick.js` 與 `css/virtual-joystick.css`，並掛載全域 API `window.MiniArcadeVirtualJoystick`。各遊戲可視操作需求選擇性採用，不強制所有遊戲引入；元件優先針對觸控裝置（`pointerType` 為 `touch` / `pen`，不支援桌面滑鼠拖曳）設計，並自動處理多指 `pointerId` 追蹤、放開／取消／失焦歸零與 `touch-action: none` 防止頁面捲動。
+
+- **建立與掛載**：
+
+```javascript
+const joystick = window.MiniArcadeVirtualJoystick.create({
+    container: controlsElement, // 可選：自動掛載到指定容器，省略時可手動使用 joystick.element
+    label: "駕駛虛擬搖桿",       // 可選：aria-label
+    className: "my-joystick",   // 可選：客製化 class，可覆寫 --virtual-joystick-size 等變數
+    deadzone: 0.18,             // 可選：死區比例（0 ~ 0.95，預設 0.15）
+    maxRadius: null,            // 可選：最大拖曳半徑（px），預設依 DOM 尺寸自動計算
+    hints: { left: "←", up: "↑", right: "→" }, // 可選：方向提示，傳 false 可關閉
+    onStart(state, details) {},
+    onChange(state) {},
+    onEnd(state) {}
+});
+```
+
+- **輸出格式（`state`）**：`{ x, y, angle, magnitude, active }`
+  - `x` / `y`：`-1` 到 `1` 的歸一化方向分量（死區內為 `0`）
+  - `angle`：弧度（`Math.atan2(y, x)`，中立或死區內為 `0`）
+  - `magnitude`：`0` 到 `1` 的偏移強度（死區外線性歸一化）
+  - `active`：是否正在觸控拖曳中
+- **生命週期方法**：
+  - `joystick.getState()`：取得目前狀態副本
+  - `joystick.setEnabled(enabled)` / `joystick.isEnabled()`：於暫停、回合切換或結束時停用並自動歸零輸入
+  - `joystick.reset()`：立即釋放追蹤、將搖桿視覺回正並輸出歸零狀態
+  - `joystick.destroy()`：於遊戲關閉或重新啟動時重置、移除所有事件監聽器並卸載 DOM 節點
 
 ## 啟動方法
 
@@ -232,6 +266,7 @@ Mini Arcade 是純前端專案，幾乎不需要額外依賴：
 
 ```html
 <script src="js/storage.js"></script>
+<script src="js/virtual-joystick.js"></script>
 <script src="js/games/snake.js"></script>
 <script src="js/games/2048.js"></script>
 <script src="js/games/minesweeper.js"></script>
