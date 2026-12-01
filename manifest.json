@@ -1,0 +1,18 @@
+{
+    "name": "Mini Arcade",
+    "short_name": "Mini Arcade",
+    "description": "一個可以完全離線遊玩的個人小遊戲平台。",
+    "start_url": "./",
+    "scope": "./",
+    "display": "standalone",
+    "background_color": "#f5f5f7",
+    "theme_color": "#f5f5f7",
+    "icons": [
+        {
+            "src": "./assets/icons/favicon.svg",
+            "sizes": "any",
+            "type": "image/svg+xml",
+            "purpose": "any"
+        }
+    ]
+}

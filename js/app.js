@@ -154,6 +154,8 @@
         renderGameLibrary();
 
         initializeButtons();
+
+        registerServiceWorker();
     }
 
     /* =========================================
@@ -1256,6 +1258,41 @@
             "keydown",
             handleUnhandledGameKey
         );
+    }
+
+    /* =========================================
+       Service Worker
+       ========================================= */
+
+    function registerServiceWorker() {
+
+        if (
+            !("serviceWorker" in navigator) ||
+            window.location.protocol === "file:"
+        ) {
+            return;
+        }
+
+        const register = () => {
+            navigator.serviceWorker
+                .register("./sw.js")
+                .catch(error => {
+                    console.warn(
+                        "Mini Arcade：無法註冊 Service Worker。",
+                        error
+                    );
+                });
+        };
+
+        if (document.readyState === "complete") {
+            register();
+        } else {
+            window.addEventListener(
+                "load",
+                register,
+                { once: true }
+            );
+        }
     }
 
     /* =========================================
