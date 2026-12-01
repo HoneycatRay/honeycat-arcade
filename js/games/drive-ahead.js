@@ -125,7 +125,13 @@ window.MiniArcadeGames.driveAhead = {
 
         const pressedKeys = new Set();
         const heldPointers = new Map();
-        let joystickInput = { x: 0, y: 0, active: false };
+        let joystickInput = {
+            x: 0,
+            y: 0,
+            angle: 0,
+            magnitude: 0,
+            active: false
+        };
         let playerWins = 0;
         let rivalWins = 0;
         let player = createCar("player", 190, 1);
@@ -155,174 +161,6 @@ window.MiniArcadeGames.driveAhead = {
                 angularVelocity: 0,
                 facing,
                 grounded: true
-            };
-        }
-
-        function createVirtualJoystick({
-            label,
-            deadzone = 0.18,
-            isDisabled,
-            onTouchDetected,
-            onChange
-        }) {
-            const root = document.createElement("div");
-            const base = document.createElement("div");
-            const knob = document.createElement("div");
-            const hintLeft = document.createElement("span");
-            const hintUp = document.createElement("span");
-            const hintRight = document.createElement("span");
-
-            root.className = "drive-ahead-joystick";
-            root.setAttribute("role", "group");
-            root.setAttribute("aria-label", label);
-            base.className = "drive-ahead-joystick-base";
-            knob.className = "drive-ahead-joystick-knob";
-            hintLeft.className = "drive-ahead-joystick-hint is-left";
-            hintLeft.textContent = "←";
-            hintLeft.setAttribute("aria-hidden", "true");
-            hintUp.className = "drive-ahead-joystick-hint is-up";
-            hintUp.textContent = "↑";
-            hintUp.setAttribute("aria-hidden", "true");
-            hintRight.className = "drive-ahead-joystick-hint is-right";
-            hintRight.textContent = "→";
-            hintRight.setAttribute("aria-hidden", "true");
-
-            base.appendChild(hintLeft);
-            base.appendChild(hintUp);
-            base.appendChild(hintRight);
-            base.appendChild(knob);
-            root.appendChild(base);
-
-            let activePointerId = null;
-
-            function emit(x, y, active) {
-                onChange?.({ x, y, active });
-            }
-
-            function updateFromClientPoint(clientX, clientY) {
-                const rect = base.getBoundingClientRect();
-                const knobWidth = knob.offsetWidth || 44;
-                const maxRadius = Math.max(
-                    16,
-                    (Math.min(rect.width, rect.height) - knobWidth) / 2
-                );
-                const centerX = rect.left + rect.width / 2;
-                const centerY = rect.top + rect.height / 2;
-                let dx = clientX - centerX;
-                let dy = clientY - centerY;
-                const distance = Math.hypot(dx, dy);
-
-                if (distance > maxRadius && distance > 0) {
-                    const scale = maxRadius / distance;
-                    dx *= scale;
-                    dy *= scale;
-                }
-
-                knob.style.transform = `translate(${dx}px, ${dy}px)`;
-
-                const rawX = maxRadius > 0 ? dx / maxRadius : 0;
-                const rawY = maxRadius > 0 ? dy / maxRadius : 0;
-                const magnitude = Math.hypot(rawX, rawY);
-
-                if (magnitude < deadzone) {
-                    emit(0, 0, true);
-                    return;
-                }
-
-                emit(
-                    Math.max(-1, Math.min(1, rawX)),
-                    Math.max(-1, Math.min(1, rawY)),
-                    true
-                );
-            }
-
-            function reset() {
-                if (
-                    activePointerId !== null &&
-                    typeof base.hasPointerCapture === "function" &&
-                    base.hasPointerCapture(activePointerId)
-                ) {
-                    base.releasePointerCapture(activePointerId);
-                }
-
-                activePointerId = null;
-                base.classList.remove("is-active");
-                knob.style.transform = "translate(0px, 0px)";
-                emit(0, 0, false);
-            }
-
-            const handlePointerDown = event => {
-                if (event.button !== undefined && event.button !== 0) {
-                    return;
-                }
-
-                event.preventDefault();
-
-                if (event.pointerType === "touch") {
-                    onTouchDetected?.();
-                }
-
-                if (isDisabled?.()) {
-                    return;
-                }
-
-                activePointerId = event.pointerId;
-                base.classList.add("is-active");
-
-                try {
-                    base.setPointerCapture(event.pointerId);
-                } catch {
-                    // Synthetic events without an active pointer may not support capture.
-                }
-
-                updateFromClientPoint(event.clientX, event.clientY);
-            };
-
-            const handlePointerMove = event => {
-                if (event.pointerId !== activePointerId) {
-                    return;
-                }
-
-                event.preventDefault();
-
-                if (isDisabled?.()) {
-                    reset();
-                    return;
-                }
-
-                updateFromClientPoint(event.clientX, event.clientY);
-            };
-
-            const handlePointerEnd = event => {
-                if (event.pointerId !== activePointerId) {
-                    return;
-                }
-
-                reset();
-            };
-
-            base.addEventListener("pointerdown", handlePointerDown);
-            base.addEventListener("pointermove", handlePointerMove);
-            base.addEventListener("pointerup", handlePointerEnd);
-            base.addEventListener("pointercancel", handlePointerEnd);
-            base.addEventListener("lostpointercapture", handlePointerEnd);
-
-            function destroy() {
-                reset();
-                base.removeEventListener("pointerdown", handlePointerDown);
-                base.removeEventListener("pointermove", handlePointerMove);
-                base.removeEventListener("pointerup", handlePointerEnd);
-                base.removeEventListener("pointercancel", handlePointerEnd);
-                base.removeEventListener(
-                    "lostpointercapture",
-                    handlePointerEnd
-                );
-            }
-
-            return {
-                element: root,
-                reset,
-                destroy
             };
         }
 
@@ -388,17 +226,27 @@ window.MiniArcadeGames.driveAhead = {
             });
         }
 
-        const joystick = createVirtualJoystick({
+        const joystick = window.MiniArcadeVirtualJoystick.create({
+            container: controls,
+            className: "drive-ahead-joystick",
             label: "駕駛虛擬搖桿",
-            isDisabled: () => destroyed || paused || matchOver,
-            onTouchDetected: () => wrapper.classList.add("is-touch"),
-            onChange: nextState => {
-                const wasActive = joystickInput.active;
-                joystickInput = nextState;
+            deadzone: 0.18,
+            hints: {
+                left: "←",
+                up: "↑",
+                right: "→"
+            },
+            onStart: (_state, details) => {
+                if (details && details.pointerType === "touch") {
+                    wrapper.classList.add("is-touch");
+                }
 
-                if (!wasActive && nextState.active && roundInProgress) {
+                if (roundInProgress) {
                     api.reportValidAction?.();
                 }
+            },
+            onChange: nextState => {
+                joystickInput = nextState;
 
                 if (nextState.active && nextState.y <= -0.55) {
                     jump(player);
@@ -406,7 +254,6 @@ window.MiniArcadeGames.driveAhead = {
             }
         });
 
-        controls.appendChild(joystick.element);
         createControl("跳", ["jump"], true);
 
         function isKeyDown(...keys) {
@@ -440,6 +287,13 @@ window.MiniArcadeGames.driveAhead = {
                 button.classList.remove("is-pressed");
             });
             joystick.reset();
+            joystickInput = {
+                x: 0,
+                y: 0,
+                angle: 0,
+                magnitude: 0,
+                active: false
+            };
         }
 
         function updateHud() {
@@ -456,6 +310,8 @@ window.MiniArcadeGames.driveAhead = {
             roundInProgress = true;
             lastImpact = null;
             flashTimer = 0;
+            joystick.reset();
+            joystick.setEnabled(!destroyed && !paused && !matchOver);
             statusElement.textContent = overtime
                 ? "加賽開始！先命中對手頭部者獲勝。"
                 : "跳躍或衝撞對手駕駛頭部即可得分！";
@@ -464,6 +320,7 @@ window.MiniArcadeGames.driveAhead = {
         function finishMatch(playerWon, message) {
             matchOver = true;
             roundTimer = 0;
+            joystick.setEnabled(false);
             clearInputs();
             statusElement.textContent =
                 message ||
@@ -483,6 +340,7 @@ window.MiniArcadeGames.driveAhead = {
             roundInProgress = false;
             roundTimer = roundPause;
             flashTimer = 0.24;
+            joystick.setEnabled(false);
 
             const rivalHead = getHeadPosition(rival);
             const playerHead = getHeadPosition(player);
@@ -1303,11 +1161,13 @@ window.MiniArcadeGames.driveAhead = {
             paused = !paused;
 
             if (paused) {
+                joystick.setEnabled(false);
                 clearInputs();
                 stopAnimation();
                 statusElement.textContent = "已暫停";
             } else {
                 clearInputs();
+                joystick.setEnabled(!matchOver && roundInProgress);
                 statusElement.textContent = overtime
                     ? "加賽進行中！先命中對手頭部者獲勝。"
                     : "跳躍或衝撞對手駕駛頭部即可得分！";
