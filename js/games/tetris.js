@@ -38,7 +38,9 @@ window.MiniArcadeGames.tetris = {
         </ul>
 
         <p>
-            手機或平板可使用棋盤下方的分組觸控按鈕（左側方向鍵支援長按連發，右側可旋轉與直接落到底）。
+            手機或平板可使用分組觸控按鈕（直向位於棋盤下方，橫向分布於畫面左右兩側）：
+            方向區採上排「←／→」、下排「↓ 軟降」排列且支援長按連發；
+            動作區採上排「↶ 左轉／↻ 右轉」、下排「⤓ 落底」排列。
             每次消除一至四列分別得 100、300、500、800 分，
             分數會隨等級提升。簡單、普通、困難會調整方塊下落速度；
             切換難度會重新開始本局。
@@ -612,15 +614,40 @@ window.MiniArcadeGames.tetris = {
             accessibleLabel,
             options = {}
         ) {
-            const { repeatable = false, isPrimary = false } = options;
+            const {
+                repeatable = false,
+                isPrimary = false,
+                areaClass = "",
+                subLabel = ""
+            } = options;
             const button = document.createElement("button");
+            const classNames = ["tetris-control-button"];
 
-            button.className = isPrimary
-                ? "tetris-control-button tetris-control-primary"
-                : "tetris-control-button";
+            if (isPrimary) {
+                classNames.push("tetris-control-primary");
+            }
+
+            if (areaClass) {
+                classNames.push(areaClass);
+            }
+
+            button.className = classNames.join(" ");
             button.type = "button";
-            button.textContent = label;
             button.setAttribute("aria-label", accessibleLabel);
+
+            const symbolSpan = document.createElement("span");
+            symbolSpan.className = "tetris-control-symbol";
+            symbolSpan.textContent = label;
+            symbolSpan.setAttribute("aria-hidden", "true");
+            button.appendChild(symbolSpan);
+
+            if (subLabel) {
+                const textSpan = document.createElement("span");
+                textSpan.className = "tetris-control-label";
+                textSpan.textContent = subLabel;
+                textSpan.setAttribute("aria-hidden", "true");
+                button.appendChild(textSpan);
+            }
 
             const triggerAction = () => {
                 if (paused || gameOver || destroyed) {
@@ -707,18 +734,30 @@ window.MiniArcadeGames.tetris = {
         }
 
         createButton(directionGroup, "←", () => movePiece(-1, 0), "向左移動", {
-            repeatable: true
-        });
-        createButton(directionGroup, "↓", () => softDrop(), "加速下落", {
-            repeatable: true
+            repeatable: true,
+            areaClass: "is-left"
         });
         createButton(directionGroup, "→", () => movePiece(1, 0), "向右移動", {
-            repeatable: true
+            repeatable: true,
+            areaClass: "is-right"
         });
-        createButton(actionGroup, "↶", () => rotatePiece(-1), "逆時針旋轉");
-        createButton(actionGroup, "↻", () => rotatePiece(1), "順時針旋轉");
+        createButton(directionGroup, "↓", () => softDrop(), "加速下落", {
+            repeatable: true,
+            areaClass: "is-down",
+            subLabel: "軟降"
+        });
+        createButton(actionGroup, "↶", () => rotatePiece(-1), "逆時針旋轉", {
+            areaClass: "is-rotate-ccw",
+            subLabel: "左轉"
+        });
+        createButton(actionGroup, "↻", () => rotatePiece(1), "順時針旋轉", {
+            areaClass: "is-rotate-cw",
+            subLabel: "右轉"
+        });
         createButton(actionGroup, "⤓", () => hardDrop(), "直接落到底", {
-            isPrimary: true
+            isPrimary: true,
+            areaClass: "is-hard-drop",
+            subLabel: "落底"
         });
 
         sidebar.appendChild(nextTitle);

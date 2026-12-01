@@ -10,17 +10,17 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 14px;
+    gap: 12px;
     width: min(100%, 440px);
     margin: auto;
 }
 
 .game-2048-status {
-    min-height: 1.5em;
+    min-height: 1.4em;
     margin: 0;
     color: var(--text-secondary);
     font-size: 14px;
-    line-height: 1.5;
+    line-height: 1.45;
     text-align: center;
 }
 
@@ -29,8 +29,8 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
     grid-template-rows: repeat(4, minmax(0, 1fr));
     gap: clamp(6px, 2vw, 12px);
-    width: min(100%, calc(95vh - 250px));
-    width: min(100%, calc(95dvh - 250px));
+    width: min(100%, 440px, calc(95vh - 240px));
+    width: min(100%, 440px, calc(95dvh - 240px));
     aspect-ratio: 1;
     padding: clamp(7px, 2vw, 12px);
     border-radius: 18px;
@@ -110,6 +110,64 @@
     opacity: 0.55;
 }
 
+/* Auxiliary directional controls (secondary to board swipe) */
+.game-2048-controls {
+    display: none;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-areas:
+        ". up ."
+        "left down right";
+    gap: 6px;
+    width: min(100%, 220px);
+    padding: 5px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--surface) 72%, transparent);
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.game-2048-control-button {
+    min-width: 0;
+    min-height: 42px;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    background: var(--surface-solid);
+    color: var(--text-primary);
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    transition: transform 80ms ease, background-color 80ms ease, border-color 80ms ease;
+}
+
+.game-2048-control-button.is-up {
+    grid-area: up;
+}
+
+.game-2048-control-button.is-left {
+    grid-area: left;
+}
+
+.game-2048-control-button.is-down {
+    grid-area: down;
+}
+
+.game-2048-control-button.is-right {
+    grid-area: right;
+}
+
+.game-2048-control-button.is-pressed,
+.game-2048-control-button:active {
+    border-color: var(--accent);
+    background: var(--surface);
+    transform: scale(0.95);
+}
+
 [data-theme="dark"] .game-2048 {
     --board-background: #514a43;
     --empty-tile: rgba(35, 32, 29, 0.58);
@@ -125,31 +183,129 @@
     color: #fffaf4;
 }
 
-@media (max-width: 600px) {
+/* =========================================
+   Touch, Tablet & Mobile Visibility
+   ========================================= */
+
+:where(.game-2048.is-touch) {
+    gap: 10px;
+}
+
+:where(.game-2048.is-touch) .board-2048 {
+    width: min(100%, 420px, calc(92vh - 300px));
+    width: min(100%, 420px, calc(92dvh - 300px));
+}
+
+:where(.game-2048.is-touch) .game-2048-controls {
+    display: grid;
+}
+
+@media (max-width: 900px),
+    (max-height: 560px) and (max-width: 1024px),
+    (hover: none) and (pointer: coarse),
+    (any-pointer: coarse) and (max-width: 1180px) {
     .game-2048 {
-        width: min(100%, 420px);
-        gap: 8px;
+        gap: 10px;
     }
 
     .board-2048 {
-        width: min(100%, calc(95vh - 210px));
-        width: min(100%, calc(95dvh - 210px));
-        border-radius: 14px;
+        width: min(100%, 420px, calc(92vh - 300px));
+        width: min(100%, 420px, calc(92dvh - 300px));
+    }
+
+    .game-2048-controls {
+        display: grid;
     }
 }
 
-@media (max-height: 560px) {
+/* =========================================
+   Phone Portrait (<= 600px)
+   ========================================= */
+
+@media (max-width: 600px) {
+    .game-2048 {
+        width: min(100%, 400px);
+        gap: 8px;
+    }
+
+    .game-2048-status {
+        font-size: 13px;
+    }
+
     .board-2048 {
-        width: min(100%, calc(95vh - 205px));
-        width: min(100%, calc(95dvh - 205px));
-        height: min(100%, calc(95vh - 205px));
-        height: min(100%, calc(95dvh - 205px));
+        width: min(100%, 360px, calc(94vh - 265px));
+        width: min(100%, 360px, calc(94dvh - 265px));
+        border-radius: 14px;
+    }
+
+    .game-2048-controls {
+        width: min(100%, 212px);
+        gap: 5px;
+        padding: 4px;
+    }
+
+    .game-2048-control-button {
+        min-height: 40px;
+        font-size: 17px;
+    }
+}
+
+/* =========================================
+   Short Landscape (e.g. Phone Landscape 844x390)
+   左棋盤＋右側狀態與輔助方向鍵
+   ========================================= */
+
+@media (max-height: 560px) and (min-width: 560px) {
+    .game-2048 {
+        display: grid;
+        grid-template-columns: auto minmax(172px, 224px);
+        grid-template-rows: auto auto;
+        grid-template-areas:
+            "board status"
+            "board controls";
+        align-items: center;
+        justify-content: center;
+        align-content: center;
+        column-gap: 20px;
+        row-gap: 10px;
+        width: min(100%, 560px);
+    }
+
+    .board-2048 {
+        grid-area: board;
+        width: min(256px, 46vw, calc(96vh - 124px));
+        width: min(256px, 46vw, calc(96dvh - 124px));
+        height: auto;
         gap: clamp(4px, 1.4vh, 8px);
-        padding: clamp(5px, 1.5vh, 8px);
+        padding: clamp(5px, 1.6vh, 9px);
+        border-radius: 14px;
+    }
+
+    .game-2048-status {
+        grid-area: status;
+        align-self: end;
+        font-size: 12px;
+        line-height: 1.4;
+        text-align: center;
+    }
+
+    .game-2048-controls {
+        grid-area: controls;
+        align-self: start;
+        justify-self: center;
+        width: min(100%, 204px);
+        gap: 5px;
+        padding: 5px;
+    }
+
+    .game-2048-control-button {
+        min-height: 40px;
+        font-size: 16px;
     }
 
     .tile-2048 {
-        font-size: clamp(14px, 4.2vh, 24px);
+        font-size: clamp(15px, 5vh, 28px);
+        border-radius: 8px;
     }
 
     .tile-2048[data-value="128"],
@@ -157,6 +313,86 @@
     .tile-2048[data-value="512"],
     .tile-2048[data-value="1024"],
     .tile-2048[data-value="2048"] {
-        font-size: clamp(11px, 3.2vh, 18px);
+        font-size: clamp(12px, 3.8vh, 20px);
+    }
+}
+
+/* =========================================
+   Tablet Landscape Touch (e.g. 1024x768)
+   ========================================= */
+
+@media (min-width: 820px) and (max-width: 1180px) and (min-height: 561px) and (orientation: landscape) and (any-pointer: coarse) {
+    .game-2048 {
+        display: grid;
+        grid-template-columns: auto minmax(200px, 248px);
+        grid-template-rows: auto auto;
+        grid-template-areas:
+            "board status"
+            "board controls";
+        align-items: center;
+        justify-content: center;
+        column-gap: 28px;
+        row-gap: 14px;
+        width: min(100%, 740px);
+    }
+
+    .board-2048 {
+        grid-area: board;
+        width: min(440px, 56vw, calc(92vh - 200px));
+        width: min(440px, 56vw, calc(92dvh - 200px));
+    }
+
+    .game-2048-status {
+        grid-area: status;
+        align-self: end;
+    }
+
+    .game-2048-controls {
+        grid-area: controls;
+        align-self: start;
+        justify-self: center;
+        width: 100%;
+    }
+
+    .game-2048-control-button {
+        min-height: 50px;
+    }
+}
+
+@media (min-width: 820px) and (min-height: 561px) and (orientation: landscape) {
+    :where(.game-2048.is-touch) {
+        display: grid;
+        grid-template-columns: auto minmax(200px, 248px);
+        grid-template-rows: auto auto;
+        grid-template-areas:
+            "board status"
+            "board controls";
+        align-items: center;
+        justify-content: center;
+        column-gap: 28px;
+        row-gap: 14px;
+        width: min(100%, 740px);
+    }
+
+    :where(.game-2048.is-touch) .board-2048 {
+        grid-area: board;
+        width: min(440px, 56vw, calc(92vh - 200px));
+        width: min(440px, 56vw, calc(92dvh - 200px));
+    }
+
+    :where(.game-2048.is-touch) .game-2048-status {
+        grid-area: status;
+        align-self: end;
+    }
+
+    :where(.game-2048.is-touch) .game-2048-controls {
+        grid-area: controls;
+        align-self: start;
+        justify-self: center;
+        width: 100%;
+    }
+
+    :where(.game-2048.is-touch) .game-2048-control-button {
+        min-height: 50px;
     }
 }

@@ -68,6 +68,9 @@ window.MiniArcadeGames.minesweeper = {
 
         const wrapper = document.createElement("section");
         const toolbar = document.createElement("div");
+        const toolbarMeta = document.createElement("div");
+        const difficultyField = document.createElement("div");
+        const toolbarMode = document.createElement("div");
         const difficultyLabel = document.createElement("label");
         const difficultySelect = document.createElement("select");
         const flagButton = document.createElement("button");
@@ -79,6 +82,9 @@ window.MiniArcadeGames.minesweeper = {
 
         wrapper.className = "minesweeper-game";
         toolbar.className = "minesweeper-toolbar";
+        toolbarMeta.className = "minesweeper-toolbar-meta";
+        difficultyField.className = "minesweeper-difficulty-field";
+        toolbarMode.className = "minesweeper-toolbar-mode";
 
         difficultyLabel.className = "minesweeper-difficulty-label";
         difficultyLabel.textContent = "難度";
@@ -116,11 +122,14 @@ window.MiniArcadeGames.minesweeper = {
         statusElement.setAttribute("aria-live", "polite");
         statusElement.textContent = "翻開安全格，並留意周圍的數字。";
 
-        toolbar.appendChild(difficultyLabel);
-        toolbar.appendChild(difficultySelect);
-        toolbar.appendChild(flagButton);
-        toolbar.appendChild(mineCounter);
-        toolbar.appendChild(timerDisplay);
+        difficultyField.appendChild(difficultyLabel);
+        difficultyField.appendChild(difficultySelect);
+        toolbarMeta.appendChild(difficultyField);
+        toolbarMeta.appendChild(mineCounter);
+        toolbarMeta.appendChild(timerDisplay);
+        toolbarMode.appendChild(flagButton);
+        toolbar.appendChild(toolbarMeta);
+        toolbar.appendChild(toolbarMode);
         wrapper.appendChild(toolbar);
         wrapper.appendChild(boardElement);
         wrapper.appendChild(statusElement);
