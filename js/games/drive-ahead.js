@@ -139,8 +139,7 @@ window.MiniArcadeGames.driveAhead = {
         let animationFrameId = null;
         let previousFrameTime = null;
         let roundTimer = 0;
-        let rivalDecisionTimer = 0;
-        let rivalJumpCooldown = 0;
+        let rivalAI = null;
         let arenaTime = 0;
         let paused = false;
         let overtime = false;
@@ -305,8 +304,11 @@ window.MiniArcadeGames.driveAhead = {
         function resetRound() {
             player = createCar("player", 190, 1);
             rival = createCar("rival", 630, -1);
-            rivalDecisionTimer = 0.25;
-            rivalJumpCooldown = 0.8;
+            resetRivalAI({
+                openingDelay: overtime
+                    ? AI_CONFIG.timing.overtimeOpeningDelay
+                    : AI_CONFIG.timing.roundOpeningDelay
+            });
             roundInProgress = true;
             lastImpact = null;
             flashTimer = 0;
@@ -322,6 +324,7 @@ window.MiniArcadeGames.driveAhead = {
             roundTimer = 0;
             joystick.setEnabled(false);
             clearInputs();
+            resetRivalAI();
             statusElement.textContent =
                 message ||
                 (
@@ -341,6 +344,9 @@ window.MiniArcadeGames.driveAhead = {
             roundTimer = roundPause;
             flashTimer = 0.24;
             joystick.setEnabled(false);
+            resetRivalAI({
+                openingDelay: AI_CONFIG.timing.roundOpeningDelay
+            });
 
             const rivalHead = getHeadPosition(rival);
             const playerHead = getHeadPosition(player);
@@ -613,36 +619,832 @@ window.MiniArcadeGames.driveAhead = {
             }
         }
 
-        function updateRival(deltaSeconds) {
-            rivalDecisionTimer -= deltaSeconds;
-            rivalJumpCooldown -= deltaSeconds;
+        const AI_CONFIG = Object.freeze({
+            timing: Object.freeze({
+                roundOpeningDelay: 0.28,
+                overtimeOpeningDelay: 0.2,
+                resumeGrace: 0.18,
+                decisionIntervalMin: 0.11,
+                decisionIntervalMax: 0.19,
+                urgentReactionDelay: 0.075,
+                jumpCooldownMin: 0.72,
+                jumpCooldownMax: 1.12,
+                directionHoldTime: 0.14
+            }),
+            arena: Object.freeze({
+                wallPadding: 12,
+                wallMargin: 78,
+                cornerTrapRange: 215,
+                centerBiasDeadzone: 28,
+                escapeRoomThreshold: 112
+            }),
+            offense: Object.freeze({
+                approachThrottle: 0.9,
+                pounceThrottle: 1,
+                idealSpacingMin: 118,
+                hopStrikeMinDist: 82,
+                hopStrikeMaxDist: 146,
+                pounceMinDist: 158,
+                pounceMaxDist: 268,
+                pounceMinSpeed: 135,
+                pounceChance: 0.62,
+                hopStrikeChance: 0.52,
+                airAimDeadzone: 18,
+                pounceHoldMin: 0.3,
+                approachHoldMin: 0.22,
+                pounceLeadMin: 0.06,
+                pounceLeadMax: 0.24
+            }),
+            defense: Object.freeze({
+                aerialThreatMinHeight: 14,
+                aerialDropDangerRadius: 112,
+                aerialThreatMaxTime: 0.62,
+                passUnderMinHeight: 74,
+                groundRushDist: 152,
+                groundRushClosingSpeed: 185,
+                backTurnDangerDist: 128,
+                backTurnRushSpeed: 90,
+                evadeThrottle: 0.96,
+                evadeHoldMin: 0.24,
+                cornerEscapeHoldMin: 0.34,
+                cornerJumpRange: 195,
+                counterJumpChance: 0.45,
+                maxSafeAirTilt: 1.05,
+                tiltRecoveryStrength: 0.75
+            }),
+            fairness: Object.freeze({
+                aimJitter: 18,
+                feintChance: 0.24,
+                feintHoldMin: 0.22,
+                feintHoldMax: 0.34,
+                feintCooldown: 1.6,
+                feintThrottle: 0.78,
+                directionDeadzone: 26
+            }),
+            antiCheese: Object.freeze({
+                campMoveThreshold: 34,
+                campTriggerTime: 1.25,
+                jumpSpamIncrement: 1,
+                jumpSpamDecayRate: 0.34,
+                jumpSpamThreshold: 2.1,
+                stalemateTriggerTime: 3.1,
+                engageResetDist: 130
+            }),
+            antiStuck: Object.freeze({
+                sampleInterval: 0.24,
+                minDisplacement: 14,
+                stuckTriggerTime: 0.56,
+                recoverDuration: 0.42,
+                recoverThrottle: 0.95
+            }),
+            overtime: Object.freeze({
+                decisionIntervalScale: 0.86,
+                jumpCooldownScale: 0.88,
+                aimJitterScale: 0.72,
+                pounceChanceBonus: 0.12
+            })
+        });
 
-            if (rivalDecisionTimer <= 0) {
-                rivalDecisionTimer = 0.16 + Math.random() * 0.18;
+        function clampValue(value, min, max) {
+            return Math.max(min, Math.min(max, value));
+        }
 
-                const distance = player.x - rival.x;
-                const direction = Math.sign(distance);
-                let rivalDirection = direction;
+        function randomBetween(min, max) {
+            return min + Math.random() * (max - min);
+        }
 
-                if (Math.abs(distance) < 102) {
-                    rivalDirection = -direction;
-                } else if (Math.random() < 0.15) {
-                    rivalDirection = 0;
-                }
+        function normalizeAngle(angle) {
+            let normalized = angle % (Math.PI * 2);
 
-                updateCar(rival, deltaSeconds, rivalDirection);
+            if (normalized > Math.PI) {
+                normalized -= Math.PI * 2;
+            } else if (normalized < -Math.PI) {
+                normalized += Math.PI * 2;
+            }
+
+            return normalized;
+        }
+
+        function createRivalAIState(openingDelay) {
+            const initialDelay =
+                openingDelay ?? AI_CONFIG.timing.roundOpeningDelay;
+
+            return {
+                mode: "approach",
+                modeTimer: 0,
+                decisionTimer: initialDelay,
+                jumpCooldown: Math.max(initialDelay, 0.36),
+                moveDirection: 0,
+                directionHoldTimer: 0,
+                pendingJump: false,
+                aimNoise: 0,
+                feintCooldownTimer: 0,
+                playerAnchorX: player ? player.x : 190,
+                playerCampTimer: 0,
+                playerJumpSpam: 0,
+                wasPlayerGrounded: player ? player.grounded : true,
+                stalemateTimer: 0,
+                stuckSampleX: rival ? rival.x : 630,
+                stuckSampleTimer: 0,
+                stuckTimer: 0
+            };
+        }
+
+        function resetRivalAI(options = {}) {
+            const openingDelay =
+                options.openingDelay ?? AI_CONFIG.timing.roundOpeningDelay;
+
+            rivalAI = createRivalAIState(openingDelay);
+        }
+
+        function setRivalMoveDirection(ai, nextDirection, force = false) {
+            const clamped = clampValue(nextDirection, -1, 1);
+            const currentSign = Math.sign(ai.moveDirection);
+            const nextSign = Math.sign(clamped);
+
+            if (
+                !force &&
+                currentSign !== 0 &&
+                nextSign !== 0 &&
+                currentSign !== nextSign &&
+                ai.directionHoldTimer > 0
+            ) {
+                return;
+            }
+
+            if (nextSign !== currentSign) {
+                ai.directionHoldTimer = AI_CONFIG.timing.directionHoldTime;
+            }
+
+            ai.moveDirection = clamped;
+        }
+
+        function predictPlayerLanding(playerCar) {
+            const minWallX = carHalfWidth + AI_CONFIG.arena.wallPadding;
+            const maxWallX =
+                worldWidth - carHalfWidth - AI_CONFIG.arena.wallPadding;
+            const targetY = groundY - carHalfHeight - 24;
+            const halfGravity = 0.5 * gravity;
+            const discriminant =
+                playerCar.velocityY * playerCar.velocityY -
+                4 * halfGravity * (playerCar.y - targetY);
+
+            let timeToDrop = 0.08;
+
+            if (discriminant >= 0) {
+                timeToDrop = clampValue(
+                    (-playerCar.velocityY + Math.sqrt(discriminant)) / gravity,
+                    0.06,
+                    0.85
+                );
+            }
+
+            const predictedX = clampValue(
+                playerCar.x + playerCar.velocityX * timeToDrop,
+                minWallX,
+                maxWallX
+            );
+
+            return {
+                timeToDrop,
+                predictedX
+            };
+        }
+
+        function analyzeRivalSituation(ai) {
+            const minWallX = carHalfWidth + AI_CONFIG.arena.wallPadding;
+            const maxWallX =
+                worldWidth - carHalfWidth - AI_CONFIG.arena.wallPadding;
+            const centerX = worldWidth / 2;
+            const rivalHead = getHeadPosition(rival);
+            const playerHead = getHeadPosition(player);
+            const dx = player.x - rival.x;
+            const absDx = Math.abs(dx);
+            const toPlayerDir =
+                dx === 0 ? (rival.facing || -1) : Math.sign(dx);
+            const awayDir = -toPlayerDir;
+            const toCenterDir =
+                Math.abs(centerX - rival.x) <
+                AI_CONFIG.arena.centerBiasDeadzone
+                    ? awayDir
+                    : Math.sign(centerX - rival.x);
+
+            const distLeftWall = rival.x - minWallX;
+            const distRightWall = maxWallX - rival.x;
+            const nearLeftWall = distLeftWall < AI_CONFIG.arena.wallMargin;
+            const nearRightWall = distRightWall < AI_CONFIG.arena.wallMargin;
+            const nearWall = nearLeftWall || nearRightWall;
+            const wallEscapeDir = nearLeftWall
+                ? 1
+                : nearRightWall
+                    ? -1
+                    : toCenterDir;
+            const cornered =
+                (
+                    nearLeftWall &&
+                    dx > 0 &&
+                    absDx < AI_CONFIG.arena.cornerTrapRange
+                ) ||
+                (
+                    nearRightWall &&
+                    dx < 0 &&
+                    absDx < AI_CONFIG.arena.cornerTrapRange
+                );
+
+            const playerHeightAdvantage = rival.y - player.y;
+            const playerRushSpeed = player.velocityX * (-toPlayerDir);
+            const rivalTowardSpeed = rival.velocityX * toPlayerDir;
+            const playerLanding = !player.grounded
+                ? predictPlayerLanding(player)
+                : null;
+
+            let aerialThreat = false;
+
+            if (
+                playerLanding &&
+                playerHeightAdvantage >=
+                    AI_CONFIG.defense.aerialThreatMinHeight &&
+                playerLanding.timeToDrop <=
+                    AI_CONFIG.defense.aerialThreatMaxTime &&
+                Math.abs(playerLanding.predictedX - rivalHead.x) <=
+                    AI_CONFIG.defense.aerialDropDangerRadius
+            ) {
+                aerialThreat = true;
+            }
+
+            const groundRushThreat =
+                player.grounded &&
+                rival.grounded &&
+                (
+                    (
+                        absDx <= AI_CONFIG.defense.groundRushDist &&
+                        playerRushSpeed >=
+                            AI_CONFIG.defense.groundRushClosingSpeed &&
+                        rivalTowardSpeed < 120
+                    ) ||
+                    (
+                        absDx <= AI_CONFIG.defense.backTurnDangerDist &&
+                        rival.facing !== toPlayerDir &&
+                        playerRushSpeed >= AI_CONFIG.defense.backTurnRushSpeed
+                    )
+                );
+
+            const roomAwayFromPlayer =
+                awayDir < 0 ? distLeftWall : distRightWall;
+
+            return {
+                minWallX,
+                maxWallX,
+                rivalHead,
+                playerHead,
+                dx,
+                absDx,
+                toPlayerDir,
+                awayDir,
+                toCenterDir,
+                nearWall,
+                wallEscapeDir,
+                cornered,
+                roomAwayFromPlayer,
+                playerHeightAdvantage,
+                rivalTowardSpeed,
+                playerLanding,
+                aerialThreat,
+                groundRushThreat,
+                playerCamping:
+                    ai.playerCampTimer >= AI_CONFIG.antiCheese.campTriggerTime,
+                playerJumpSpamming:
+                    ai.playerJumpSpam >= AI_CONFIG.antiCheese.jumpSpamThreshold,
+                stalemate:
+                    ai.stalemateTimer >=
+                    AI_CONFIG.antiCheese.stalemateTriggerTime
+            };
+        }
+
+        function updateRivalTrackers(ai, deltaSeconds) {
+            ai.decisionTimer = Math.max(0, ai.decisionTimer - deltaSeconds);
+            ai.jumpCooldown = Math.max(0, ai.jumpCooldown - deltaSeconds);
+            ai.modeTimer = Math.max(0, ai.modeTimer - deltaSeconds);
+            ai.directionHoldTimer = Math.max(
+                0,
+                ai.directionHoldTimer - deltaSeconds
+            );
+            ai.feintCooldownTimer = Math.max(
+                0,
+                ai.feintCooldownTimer - deltaSeconds
+            );
+
+            if (
+                player.grounded &&
+                Math.abs(player.x - ai.playerAnchorX) <=
+                    AI_CONFIG.antiCheese.campMoveThreshold
+            ) {
+                ai.playerCampTimer += deltaSeconds;
+            } else {
+                ai.playerAnchorX = player.x;
+                ai.playerCampTimer = Math.max(
+                    0,
+                    ai.playerCampTimer - deltaSeconds * 2.2
+                );
+            }
+
+            if (
+                ai.wasPlayerGrounded &&
+                !player.grounded &&
+                player.velocityY < -120
+            ) {
+                ai.playerJumpSpam = Math.min(
+                    4,
+                    ai.playerJumpSpam + AI_CONFIG.antiCheese.jumpSpamIncrement
+                );
+            }
+
+            ai.playerJumpSpam = Math.max(
+                0,
+                ai.playerJumpSpam -
+                    AI_CONFIG.antiCheese.jumpSpamDecayRate * deltaSeconds
+            );
+            ai.wasPlayerGrounded = player.grounded;
+
+            const activeClash =
+                Math.abs(player.x - rival.x) <
+                    AI_CONFIG.antiCheese.engageResetDist &&
+                (
+                    !rival.grounded ||
+                    !player.grounded ||
+                    Math.abs(rival.velocityX - player.velocityX) > 220
+                );
+
+            if (activeClash) {
+                ai.stalemateTimer = Math.max(
+                    0,
+                    ai.stalemateTimer - deltaSeconds * 2.5
+                );
+            } else {
+                ai.stalemateTimer += deltaSeconds;
+            }
+
+            ai.stuckSampleTimer += deltaSeconds;
+
+            if (ai.stuckSampleTimer >= AI_CONFIG.antiStuck.sampleInterval) {
+                const moved = Math.abs(rival.x - ai.stuckSampleX);
+                const tryingToMove =
+                    Math.abs(ai.moveDirection) > 0.2 ||
+                    rival.x <= carHalfWidth + 32 ||
+                    rival.x >= worldWidth - carHalfWidth - 32;
 
                 if (
-                    rivalJumpCooldown <= 0 &&
                     rival.grounded &&
-                    Math.abs(distance) < 230 &&
-                    Math.random() < 0.32
+                    tryingToMove &&
+                    moved < AI_CONFIG.antiStuck.minDisplacement
                 ) {
-                    jump(rival);
-                    rivalJumpCooldown = 1.1 + Math.random() * 0.7;
+                    ai.stuckTimer += ai.stuckSampleTimer;
+                } else {
+                    ai.stuckTimer = Math.max(
+                        0,
+                        ai.stuckTimer - ai.stuckSampleTimer * 1.5
+                    );
                 }
+
+                ai.stuckSampleX = rival.x;
+                ai.stuckSampleTimer = 0;
+            }
+        }
+
+        function chooseRivalDecision(ai, situation) {
+            const jitterLimit =
+                AI_CONFIG.fairness.aimJitter *
+                (overtime ? AI_CONFIG.overtime.aimJitterScale : 1);
+
+            ai.aimNoise = randomBetween(-jitterLimit, jitterLimit);
+
+            if (ai.stuckTimer >= AI_CONFIG.antiStuck.stuckTriggerTime) {
+                ai.mode = "recover";
+                ai.modeTimer = AI_CONFIG.antiStuck.recoverDuration;
+                ai.stuckTimer = 0;
+                setRivalMoveDirection(
+                    ai,
+                    situation.toCenterDir * AI_CONFIG.antiStuck.recoverThrottle,
+                    true
+                );
+                ai.pendingJump = rival.grounded && ai.jumpCooldown <= 0;
+                return;
+            }
+
+            if (situation.aerialThreat && rival.grounded) {
+                ai.mode = "evade";
+                ai.modeTimer = AI_CONFIG.defense.evadeHoldMin;
+
+                const canPassUnder =
+                    situation.playerHeightAdvantage >=
+                    AI_CONFIG.defense.passUnderMinHeight;
+                const dropAwayDir =
+                    Math.sign(rival.x - situation.playerLanding.predictedX) ||
+                    situation.toCenterDir;
+                let escapeDir = dropAwayDir;
+
+                if (
+                    situation.roomAwayFromPlayer <
+                    AI_CONFIG.arena.escapeRoomThreshold
+                ) {
+                    escapeDir = canPassUnder
+                        ? situation.toCenterDir
+                        : situation.wallEscapeDir;
+                }
+
+                setRivalMoveDirection(
+                    ai,
+                    escapeDir * AI_CONFIG.defense.evadeThrottle,
+                    true
+                );
+
+                const shouldCounterJump =
+                    ai.jumpCooldown <= 0 &&
+                    (
+                        (
+                            !canPassUnder &&
+                            situation.absDx < 115 &&
+                            Math.random() < AI_CONFIG.defense.counterJumpChance
+                        ) ||
+                        (
+                            situation.nearWall &&
+                            !canPassUnder
+                        )
+                    );
+
+                ai.pendingJump = shouldCounterJump;
+                return;
+            }
+
+            if (situation.cornered) {
+                ai.mode = "corner_escape";
+                ai.modeTimer = AI_CONFIG.defense.cornerEscapeHoldMin;
+                setRivalMoveDirection(
+                    ai,
+                    situation.wallEscapeDir * AI_CONFIG.defense.evadeThrottle,
+                    true
+                );
+                ai.pendingJump =
+                    rival.grounded &&
+                    ai.jumpCooldown <= 0 &&
+                    situation.absDx < AI_CONFIG.defense.cornerJumpRange;
+                return;
+            }
+
+            if (situation.groundRushThreat) {
+                if (
+                    ai.jumpCooldown <= 0 &&
+                    situation.absDx <= AI_CONFIG.offense.hopStrikeMaxDist
+                ) {
+                    ai.mode = "pounce";
+                    ai.modeTimer = AI_CONFIG.offense.pounceHoldMin;
+                    setRivalMoveDirection(
+                        ai,
+                        situation.toPlayerDir *
+                            AI_CONFIG.offense.pounceThrottle,
+                        true
+                    );
+                    ai.pendingJump = true;
+                } else if (!situation.nearWall) {
+                    ai.mode = "evade";
+                    ai.modeTimer = AI_CONFIG.defense.evadeHoldMin;
+                    setRivalMoveDirection(
+                        ai,
+                        situation.awayDir * AI_CONFIG.defense.evadeThrottle,
+                        true
+                    );
+                    ai.pendingJump = false;
+                } else {
+                    ai.mode = "approach";
+                    ai.modeTimer = AI_CONFIG.offense.approachHoldMin;
+                    setRivalMoveDirection(
+                        ai,
+                        situation.toPlayerDir *
+                            AI_CONFIG.offense.approachThrottle,
+                        true
+                    );
+                    ai.pendingJump = false;
+                }
+
+                return;
+            }
+
+            if (ai.modeTimer > 0) {
+                return;
+            }
+
+            const pounceChance = Math.min(
+                0.86,
+                AI_CONFIG.offense.pounceChance +
+                    (overtime ? AI_CONFIG.overtime.pounceChanceBonus : 0)
+            );
+            const hopStrikeChance = Math.min(
+                0.78,
+                AI_CONFIG.offense.hopStrikeChance +
+                    (overtime ? AI_CONFIG.overtime.pounceChanceBonus * 0.7 : 0)
+            );
+
+            if (
+                situation.playerJumpSpamming &&
+                !player.grounded &&
+                situation.absDx < 250 &&
+                rival.grounded
+            ) {
+                ai.mode = "evade";
+                ai.modeTimer = AI_CONFIG.defense.evadeHoldMin;
+                const holdDir = situation.nearWall
+                    ? situation.wallEscapeDir
+                    : situation.awayDir;
+
+                setRivalMoveDirection(
+                    ai,
+                    holdDir * AI_CONFIG.fairness.feintThrottle,
+                    false
+                );
+                ai.pendingJump = false;
+                return;
+            }
+
+            if (
+                (situation.playerCamping || situation.stalemate) &&
+                rival.grounded
+            ) {
+                if (
+                    situation.absDx < AI_CONFIG.offense.pounceMinDist - 14 &&
+                    !situation.nearWall &&
+                    ai.feintCooldownTimer <= 0
+                ) {
+                    ai.mode = "feint";
+                    ai.modeTimer = randomBetween(
+                        AI_CONFIG.fairness.feintHoldMin,
+                        AI_CONFIG.fairness.feintHoldMax
+                    );
+                    ai.feintCooldownTimer = AI_CONFIG.fairness.feintCooldown;
+                    setRivalMoveDirection(
+                        ai,
+                        situation.awayDir * AI_CONFIG.fairness.feintThrottle,
+                        false
+                    );
+                    ai.pendingJump = false;
+                    return;
+                }
+
+                if (
+                    ai.jumpCooldown <= 0 &&
+                    situation.absDx >= AI_CONFIG.offense.hopStrikeMinDist &&
+                    situation.absDx <= AI_CONFIG.offense.pounceMaxDist + 18
+                ) {
+                    ai.mode = "pounce";
+                    ai.modeTimer = AI_CONFIG.offense.pounceHoldMin;
+                    setRivalMoveDirection(
+                        ai,
+                        situation.toPlayerDir *
+                            AI_CONFIG.offense.pounceThrottle,
+                        false
+                    );
+                    ai.pendingJump = true;
+                    return;
+                }
+            }
+
+            if (
+                rival.grounded &&
+                ai.jumpCooldown <= 0 &&
+                situation.absDx >= AI_CONFIG.offense.pounceMinDist &&
+                situation.absDx <= AI_CONFIG.offense.pounceMaxDist &&
+                situation.rivalTowardSpeed >=
+                    AI_CONFIG.offense.pounceMinSpeed &&
+                (player.grounded || player.velocityY > 40) &&
+                Math.random() < pounceChance
+            ) {
+                ai.mode = "pounce";
+                ai.modeTimer = AI_CONFIG.offense.pounceHoldMin;
+                setRivalMoveDirection(
+                    ai,
+                    situation.toPlayerDir * AI_CONFIG.offense.pounceThrottle,
+                    false
+                );
+                ai.pendingJump = true;
+                return;
+            }
+
+            if (
+                rival.grounded &&
+                ai.jumpCooldown <= 0 &&
+                situation.absDx >= AI_CONFIG.offense.hopStrikeMinDist &&
+                situation.absDx <= AI_CONFIG.offense.hopStrikeMaxDist &&
+                Math.random() < hopStrikeChance
+            ) {
+                ai.mode = "pounce";
+                ai.modeTimer = AI_CONFIG.offense.pounceHoldMin;
+                setRivalMoveDirection(
+                    ai,
+                    situation.toPlayerDir * AI_CONFIG.offense.pounceThrottle,
+                    false
+                );
+                ai.pendingJump = true;
+                return;
+            }
+
+            if (
+                rival.grounded &&
+                situation.absDx < AI_CONFIG.offense.idealSpacingMin &&
+                !situation.nearWall &&
+                ai.feintCooldownTimer <= 0 &&
+                Math.random() < AI_CONFIG.fairness.feintChance
+            ) {
+                ai.mode = "feint";
+                ai.modeTimer = randomBetween(
+                    AI_CONFIG.fairness.feintHoldMin,
+                    AI_CONFIG.fairness.feintHoldMax
+                );
+                ai.feintCooldownTimer = AI_CONFIG.fairness.feintCooldown;
+                setRivalMoveDirection(
+                    ai,
+                    situation.awayDir * AI_CONFIG.fairness.feintThrottle,
+                    false
+                );
+                ai.pendingJump = false;
+                return;
+            }
+
+            if (rival.grounded && situation.absDx < 80) {
+                if (ai.jumpCooldown <= 0) {
+                    ai.mode = "pounce";
+                    ai.modeTimer = AI_CONFIG.offense.pounceHoldMin;
+                    setRivalMoveDirection(
+                        ai,
+                        situation.toPlayerDir *
+                            AI_CONFIG.offense.pounceThrottle,
+                        false
+                    );
+                    ai.pendingJump = true;
+                } else if (!situation.nearWall) {
+                    ai.mode = "evade";
+                    ai.modeTimer = 0.2;
+                    setRivalMoveDirection(
+                        ai,
+                        situation.awayDir * AI_CONFIG.fairness.feintThrottle,
+                        false
+                    );
+                    ai.pendingJump = false;
+                } else {
+                    ai.mode = "approach";
+                    ai.modeTimer = AI_CONFIG.offense.approachHoldMin;
+                    setRivalMoveDirection(
+                        ai,
+                        situation.toCenterDir *
+                            AI_CONFIG.offense.approachThrottle,
+                        false
+                    );
+                    ai.pendingJump = false;
+                }
+
+                return;
+            }
+
+            ai.mode = "approach";
+            ai.modeTimer = AI_CONFIG.offense.approachHoldMin;
+            ai.pendingJump = false;
+
+            const desiredOffset = player.x + ai.aimNoise - rival.x;
+
+            if (
+                Math.abs(desiredOffset) <= AI_CONFIG.fairness.directionDeadzone
+            ) {
+                setRivalMoveDirection(ai, 0, false);
             } else {
-                updateCar(rival, deltaSeconds, 0);
+                const throttle =
+                    situation.playerCamping || situation.stalemate
+                        ? AI_CONFIG.offense.pounceThrottle
+                        : AI_CONFIG.offense.approachThrottle;
+
+                setRivalMoveDirection(
+                    ai,
+                    Math.sign(desiredOffset) * throttle,
+                    false
+                );
+            }
+        }
+
+        function computeRivalThrottle(ai, situation) {
+            if (!rival.grounded) {
+                const normalizedAngle = normalizeAngle(rival.angle);
+
+                if (
+                    Math.abs(normalizedAngle) >
+                        AI_CONFIG.defense.maxSafeAirTilt &&
+                    Math.sign(rival.angularVelocity || normalizedAngle) ===
+                        Math.sign(normalizedAngle)
+                ) {
+                    return (
+                        -Math.sign(normalizedAngle) *
+                        AI_CONFIG.defense.tiltRecoveryStrength
+                    );
+                }
+
+                if (ai.mode === "pounce") {
+                    const leadTime =
+                        rival.velocityY > -80
+                            ? AI_CONFIG.offense.pounceLeadMin
+                            : AI_CONFIG.offense.pounceLeadMax;
+                    const targetX = clampValue(
+                        situation.playerHead.x +
+                            player.velocityX * leadTime +
+                            ai.aimNoise,
+                        situation.minWallX,
+                        situation.maxWallX
+                    );
+                    const errorX = targetX - rival.x;
+
+                    if (Math.abs(errorX) <= AI_CONFIG.offense.airAimDeadzone) {
+                        return 0;
+                    }
+
+                    const steerDir =
+                        Math.sign(errorX) * AI_CONFIG.offense.pounceThrottle;
+
+                    setRivalMoveDirection(ai, steerDir, false);
+                    return ai.moveDirection;
+                }
+
+                return ai.moveDirection;
+            }
+
+            if (
+                (rival.x <= situation.minWallX + 4 && ai.moveDirection < 0) ||
+                (rival.x >= situation.maxWallX - 4 && ai.moveDirection > 0)
+            ) {
+                setRivalMoveDirection(
+                    ai,
+                    situation.wallEscapeDir * 0.85,
+                    true
+                );
+            }
+
+            return ai.moveDirection;
+        }
+
+        function updateRival(deltaSeconds) {
+            if (!rivalAI) {
+                resetRivalAI();
+            }
+
+            const ai = rivalAI;
+
+            updateRivalTrackers(ai, deltaSeconds);
+
+            const situation = analyzeRivalSituation(ai);
+            const urgentThreat =
+                situation.aerialThreat ||
+                situation.cornered ||
+                situation.groundRushThreat ||
+                ai.stuckTimer >= AI_CONFIG.antiStuck.stuckTriggerTime;
+
+            if (
+                urgentThreat &&
+                ai.mode !== "evade" &&
+                ai.mode !== "corner_escape" &&
+                ai.mode !== "recover"
+            ) {
+                ai.decisionTimer = Math.min(
+                    ai.decisionTimer,
+                    AI_CONFIG.timing.urgentReactionDelay
+                );
+            }
+
+            if (ai.decisionTimer <= 0) {
+                chooseRivalDecision(ai, situation);
+
+                const intervalScale = overtime
+                    ? AI_CONFIG.overtime.decisionIntervalScale
+                    : 1;
+
+                ai.decisionTimer =
+                    randomBetween(
+                        AI_CONFIG.timing.decisionIntervalMin,
+                        AI_CONFIG.timing.decisionIntervalMax
+                    ) * intervalScale;
+            }
+
+            const throttle = computeRivalThrottle(ai, situation);
+
+            updateCar(rival, deltaSeconds, throttle);
+
+            if (ai.pendingJump && rival.grounded && ai.jumpCooldown <= 0) {
+                if (jump(rival)) {
+                    ai.pendingJump = false;
+
+                    const cooldownScale = overtime
+                        ? AI_CONFIG.overtime.jumpCooldownScale
+                        : 1;
+
+                    ai.jumpCooldown =
+                        randomBetween(
+                            AI_CONFIG.timing.jumpCooldownMin,
+                            AI_CONFIG.timing.jumpCooldownMax
+                        ) * cooldownScale;
+                }
             }
         }
 
@@ -1163,11 +1965,17 @@ window.MiniArcadeGames.driveAhead = {
             if (paused) {
                 joystick.setEnabled(false);
                 clearInputs();
+                resetRivalAI({
+                    openingDelay: AI_CONFIG.timing.resumeGrace
+                });
                 stopAnimation();
                 statusElement.textContent = "已暫停";
             } else {
                 clearInputs();
                 joystick.setEnabled(!matchOver && roundInProgress);
+                resetRivalAI({
+                    openingDelay: AI_CONFIG.timing.resumeGrace
+                });
                 statusElement.textContent = overtime
                     ? "加賽進行中！先命中對手頭部者獲勝。"
                     : "跳躍或衝撞對手駕駛頭部即可得分！";
@@ -1185,6 +1993,7 @@ window.MiniArcadeGames.driveAhead = {
             destroyed = true;
             stopAnimation();
             clearInputs();
+            resetRivalAI();
             joystick.destroy();
 
             document.removeEventListener(
@@ -1229,6 +2038,9 @@ window.MiniArcadeGames.driveAhead = {
         window.addEventListener("blur", handleWindowBlur);
         canvas.addEventListener("pointerdown", handlePointerDown);
 
+        resetRivalAI({
+            openingDelay: AI_CONFIG.timing.roundOpeningDelay
+        });
         updateHud();
         api.updateScore(0);
         statusElement.textContent =
