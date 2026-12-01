@@ -29,7 +29,7 @@ window.MiniArcadeGames.flappySky = {
 
         <ul>
             <li>空白鍵、↑ 或 W：拍動翅膀</li>
-            <li>滑鼠點擊或觸控畫面：拍動翅膀</li>
+            <li>滑鼠點擊、觸控畫面或行動裝置拍動按鈕：拍動翅膀</li>
             <li>平台暫停按鈕：暫停 / 繼續</li>
         </ul>
     `,
@@ -54,6 +54,7 @@ window.MiniArcadeGames.flappySky = {
         const wrapper = document.createElement("section");
         const canvas = document.createElement("canvas");
         const statusElement = document.createElement("p");
+        const flapButton = document.createElement("button");
         const context = canvas.getContext("2d");
 
         if (!context) {
@@ -78,8 +79,14 @@ window.MiniArcadeGames.flappySky = {
         statusElement.textContent =
             "點擊畫面或按空白鍵開始飛行";
 
+        flapButton.className = "flappy-sky-flap-button";
+        flapButton.type = "button";
+        flapButton.textContent = "拍動翅膀";
+        flapButton.setAttribute("aria-label", "拍動翅膀起飛或跳躍");
+
         wrapper.appendChild(canvas);
         wrapper.appendChild(statusElement);
+        wrapper.appendChild(flapButton);
         container.appendChild(wrapper);
 
         let birdY = worldHeight * 0.43;
@@ -634,11 +641,18 @@ window.MiniArcadeGames.flappySky = {
         }
 
         function handlePointerDown(event) {
-            if (destroyed || paused) {
+            if (
+                destroyed ||
+                paused ||
+                (event.button !== undefined && event.button !== 0)
+            ) {
                 return;
             }
 
             event.preventDefault();
+            if (event.pointerType === "touch") {
+                wrapper.classList.add("is-touch");
+            }
             canvas.focus();
             flap();
 
@@ -647,6 +661,47 @@ window.MiniArcadeGames.flappySky = {
             }
 
             draw();
+        }
+
+        function handleFlapButtonPointerDown(event) {
+            if (
+                destroyed ||
+                paused ||
+                (event.button !== undefined && event.button !== 0)
+            ) {
+                return;
+            }
+
+            event.preventDefault();
+            if (event.pointerType === "touch") {
+                wrapper.classList.add("is-touch");
+            }
+            flapButton.classList.add("is-pressed");
+            flap();
+
+            if (!paused && state === "playing") {
+                startAnimation();
+            }
+
+            draw();
+        }
+
+        function handleFlapButtonPointerUp() {
+            flapButton.classList.remove("is-pressed");
+        }
+
+        function handleFlapButtonKeyDown(event) {
+            if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                if (event.repeat) {
+                    return;
+                }
+                flap();
+                if (!paused && state === "playing") {
+                    startAnimation();
+                }
+                draw();
+            }
         }
 
         function handleKeyDown(event) {
@@ -702,9 +757,30 @@ window.MiniArcadeGames.flappySky = {
 
             destroyed = true;
             stopAnimation();
+            flapButton.classList.remove("is-pressed");
             canvas.removeEventListener(
                 "pointerdown",
                 handlePointerDown
+            );
+            flapButton.removeEventListener(
+                "pointerdown",
+                handleFlapButtonPointerDown
+            );
+            flapButton.removeEventListener(
+                "pointerup",
+                handleFlapButtonPointerUp
+            );
+            flapButton.removeEventListener(
+                "pointercancel",
+                handleFlapButtonPointerUp
+            );
+            flapButton.removeEventListener(
+                "lostpointercapture",
+                handleFlapButtonPointerUp
+            );
+            flapButton.removeEventListener(
+                "keydown",
+                handleFlapButtonKeyDown
             );
             document.removeEventListener(
                 "keydown",
@@ -715,6 +791,26 @@ window.MiniArcadeGames.flappySky = {
         canvas.addEventListener(
             "pointerdown",
             handlePointerDown
+        );
+        flapButton.addEventListener(
+            "pointerdown",
+            handleFlapButtonPointerDown
+        );
+        flapButton.addEventListener(
+            "pointerup",
+            handleFlapButtonPointerUp
+        );
+        flapButton.addEventListener(
+            "pointercancel",
+            handleFlapButtonPointerUp
+        );
+        flapButton.addEventListener(
+            "lostpointercapture",
+            handleFlapButtonPointerUp
+        );
+        flapButton.addEventListener(
+            "keydown",
+            handleFlapButtonKeyDown
         );
         document.addEventListener(
             "keydown",

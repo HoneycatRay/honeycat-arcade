@@ -14,8 +14,8 @@
 
 .flappy-sky-canvas {
     display: block;
-    width: min(100%, calc((92vh - 190px) * 0.75));
-    width: min(100%, calc((92dvh - 190px) * 0.75));
+    width: min(100%, 420px, calc((92vh - 190px) * 0.75));
+    width: min(100%, 420px, calc((92dvh - 190px) * 0.75));
     height: auto;
     aspect-ratio: 3 / 4;
     border: 1px solid var(--border);
@@ -36,29 +36,218 @@
 }
 
 .flappy-sky-status {
-    min-height: 1.5em;
+    min-height: 1.4em;
     margin: 0;
     color: var(--text-secondary);
     font-size: 14px;
-    line-height: 1.5;
+    line-height: 1.45;
     text-align: center;
 }
 
-@media (max-width: 600px) {
+.flappy-sky-flap-button {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: min(100%, 300px);
+    min-height: 48px;
+    padding: 10px 20px;
+    border: 1px solid var(--accent);
+    border-radius: 16px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    transition: transform 80ms ease, background-color 80ms ease;
+}
+
+.flappy-sky-flap-button.is-pressed,
+.flappy-sky-flap-button:active {
+    background: var(--accent-hover);
+    transform: scale(0.97);
+}
+
+/* =========================================
+   Touch, Tablet & Mobile Visibility
+   ========================================= */
+
+:where(.flappy-sky-game.is-touch) {
+    gap: 8px;
+}
+
+:where(.flappy-sky-game.is-touch) .flappy-sky-canvas {
+    width: min(100%, 390px, calc((90vh - 255px) * 0.75));
+    width: min(100%, 390px, calc((90dvh - 255px) * 0.75));
+}
+
+:where(.flappy-sky-game.is-touch) .flappy-sky-flap-button {
+    display: flex;
+}
+
+@media (max-width: 900px),
+    (max-height: 560px) and (max-width: 1024px),
+    (hover: none) and (pointer: coarse),
+    (any-pointer: coarse) and (max-width: 1180px) {
     .flappy-sky-game {
-        gap: 6px;
+        gap: 8px;
     }
 
     .flappy-sky-canvas {
-        width: min(100%, calc((88vh - 170px) * 0.75));
-        width: min(100%, calc((88dvh - 170px) * 0.75));
-        border-radius: 16px;
+        width: min(100%, 390px, calc((90vh - 255px) * 0.75));
+        width: min(100%, 390px, calc((90dvh - 255px) * 0.75));
+    }
+
+    .flappy-sky-flap-button {
+        display: flex;
     }
 }
 
-@media (max-height: 560px) {
+/* =========================================
+   Phone Portrait (<= 600px)
+   ========================================= */
+
+@media (max-width: 600px) {
+    .flappy-sky-game {
+        gap: 7px;
+    }
+
     .flappy-sky-canvas {
-        width: min(100%, calc((82vh - 150px) * 0.75));
-        width: min(100%, calc((82dvh - 150px) * 0.75));
+        width: min(100%, 350px, calc((94vh - 235px) * 0.75));
+        width: min(100%, 350px, calc((94dvh - 235px) * 0.75));
+        border-radius: 16px;
+    }
+
+    .flappy-sky-status {
+        font-size: 13px;
+    }
+
+    .flappy-sky-flap-button {
+        width: min(100%, 280px);
+        min-height: 46px;
+        font-size: 15px;
+    }
+}
+
+/* =========================================
+   Short Landscape (e.g. Phone Landscape 844x390)
+   左／中畫布＋右側拇指拍動區，不壓縮高度亦不遮擋視野
+   ========================================= */
+
+@media (max-height: 560px) and (min-width: 560px) {
+    .flappy-sky-game {
+        display: grid;
+        grid-template-columns: auto minmax(168px, 224px);
+        grid-template-rows: auto auto;
+        grid-template-areas:
+            "canvas status"
+            "canvas flap";
+        align-items: center;
+        justify-content: center;
+        align-content: center;
+        column-gap: 20px;
+        row-gap: 10px;
+        width: min(100%, 540px);
+    }
+
+    .flappy-sky-canvas {
+        grid-area: canvas;
+        width: min(210px, 44vw, calc((96vh - 124px) * 0.75));
+        width: min(210px, 44vw, calc((96dvh - 124px) * 0.75));
+        border-radius: 14px;
+    }
+
+    .flappy-sky-status {
+        grid-area: status;
+        align-self: end;
+        font-size: 12px;
+        line-height: 1.4;
+    }
+
+    .flappy-sky-flap-button {
+        grid-area: flap;
+        align-self: start;
+        width: 100%;
+        min-height: 76px;
+        border-radius: 20px;
+        font-size: 16px;
+    }
+}
+
+/* =========================================
+   Tablet Landscape Touch (e.g. 1024x768)
+   ========================================= */
+
+@media (min-width: 820px) and (max-width: 1180px) and (min-height: 561px) and (orientation: landscape) and (any-pointer: coarse) {
+    .flappy-sky-game {
+        display: grid;
+        grid-template-columns: auto minmax(190px, 240px);
+        grid-template-rows: auto auto;
+        grid-template-areas:
+            "canvas status"
+            "canvas flap";
+        align-items: center;
+        justify-content: center;
+        column-gap: 28px;
+        row-gap: 14px;
+        width: min(100%, 700px);
+    }
+
+    .flappy-sky-canvas {
+        grid-area: canvas;
+        width: min(390px, 52vw, calc((92vh - 200px) * 0.75));
+        width: min(390px, 52vw, calc((92dvh - 200px) * 0.75));
+    }
+
+    .flappy-sky-status {
+        grid-area: status;
+        align-self: end;
+    }
+
+    .flappy-sky-flap-button {
+        grid-area: flap;
+        align-self: start;
+        width: 100%;
+        min-height: 84px;
+        border-radius: 22px;
+    }
+}
+
+@media (min-width: 820px) and (min-height: 561px) and (orientation: landscape) {
+    :where(.flappy-sky-game.is-touch) {
+        display: grid;
+        grid-template-columns: auto minmax(190px, 240px);
+        grid-template-rows: auto auto;
+        grid-template-areas:
+            "canvas status"
+            "canvas flap";
+        align-items: center;
+        justify-content: center;
+        column-gap: 28px;
+        row-gap: 14px;
+        width: min(100%, 700px);
+    }
+
+    :where(.flappy-sky-game.is-touch) .flappy-sky-canvas {
+        grid-area: canvas;
+        width: min(390px, 52vw, calc((92vh - 200px) * 0.75));
+        width: min(390px, 52vw, calc((92dvh - 200px) * 0.75));
+    }
+
+    :where(.flappy-sky-game.is-touch) .flappy-sky-status {
+        grid-area: status;
+        align-self: end;
+    }
+
+    :where(.flappy-sky-game.is-touch) .flappy-sky-flap-button {
+        grid-area: flap;
+        align-self: start;
+        width: 100%;
+        min-height: 84px;
+        border-radius: 22px;
     }
 }

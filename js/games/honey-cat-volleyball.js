@@ -50,7 +50,8 @@ window.MiniArcadeGames.honeyCatVolleyball = {
         <p><strong>行動裝置操作</strong></p>
 
         <p>
-            單人模式可使用畫面下方的觸控按鍵（支援同時按住方向與跳躍／殺球）。
+            單人模式可使用分組觸控按鍵（直向位於球場下方，橫向分布於球場左右兩側）：
+            左側控制左右移動，右側控制跳躍與「撲 / 殺」，支援同時按住方向與跳躍／殺球。
             雙人同樂建議使用電腦鍵盤遊玩。
         </p>
     `,
@@ -142,6 +143,8 @@ window.MiniArcadeGames.honeyCatVolleyball = {
         const canvas = document.createElement("canvas");
         const statusElement = document.createElement("p");
         const controls = document.createElement("div");
+        const moveGroup = document.createElement("div");
+        const actionGroup = document.createElement("div");
         const context = canvas.getContext("2d");
 
         if (!context) {
@@ -237,6 +240,16 @@ window.MiniArcadeGames.honeyCatVolleyball = {
 
         controls.className = "honey-cat-volleyball-controls";
         controls.setAttribute("aria-label", "排球觸控操作");
+        moveGroup.className =
+            "honey-cat-volleyball-control-group honey-cat-volleyball-move-group";
+        moveGroup.setAttribute("role", "group");
+        moveGroup.setAttribute("aria-label", "左右移動");
+        actionGroup.className =
+            "honey-cat-volleyball-control-group honey-cat-volleyball-action-group";
+        actionGroup.setAttribute("role", "group");
+        actionGroup.setAttribute("aria-label", "跳躍與撲球殺球");
+        controls.appendChild(moveGroup);
+        controls.appendChild(actionGroup);
 
         wrapper.appendChild(toolbar);
         wrapper.appendChild(canvas);
@@ -325,7 +338,13 @@ window.MiniArcadeGames.honeyCatVolleyball = {
            觸控按鈕
            ========================================= */
 
-        function createTouchButton(label, action, ariaLabel, isPrimary = false) {
+        function createTouchButton(
+            group,
+            label,
+            action,
+            ariaLabel,
+            isPrimary = false
+        ) {
             const button = document.createElement("button");
             button.type = "button";
             button.className = isPrimary
@@ -335,9 +354,19 @@ window.MiniArcadeGames.honeyCatVolleyball = {
             button.setAttribute("aria-label", ariaLabel);
 
             const pointerDown = event => {
+                if (event.button !== undefined && event.button !== 0) {
+                    return;
+                }
+
                 event.preventDefault();
-                wrapper.classList.add("is-touch");
-                button.setPointerCapture(event.pointerId);
+                if (event.pointerType === "touch") {
+                    wrapper.classList.add("is-touch");
+                }
+                try {
+                    button.setPointerCapture(event.pointerId);
+                } catch {
+                    // Synthetic events without an active pointer may not support capture.
+                }
                 heldPointers.set(event.pointerId, action);
                 button.classList.add("is-pressed");
 
@@ -363,14 +392,20 @@ window.MiniArcadeGames.honeyCatVolleyball = {
             button.addEventListener("pointercancel", pointerUp);
             button.addEventListener("lostpointercapture", pointerUp);
 
-            controls.appendChild(button);
+            group.appendChild(button);
             buttonBindings.push({ button, pointerDown, pointerUp });
         }
 
-        createTouchButton("←", "left", "向左移動");
-        createTouchButton("→", "right", "向右移動");
-        createTouchButton("跳躍", "jump", "跳躍");
-        createTouchButton("撲 / 殺", "action", "撲球或空中殺球", true);
+        createTouchButton(moveGroup, "←", "left", "向左移動");
+        createTouchButton(moveGroup, "→", "right", "向右移動");
+        createTouchButton(actionGroup, "跳躍", "jump", "跳躍");
+        createTouchButton(
+            actionGroup,
+            "撲 / 殺",
+            "action",
+            "撲球或空中殺球",
+            true
+        );
 
         /* =========================================
            粒子與視覺特效
