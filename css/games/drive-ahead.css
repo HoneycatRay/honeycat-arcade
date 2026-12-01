@@ -79,18 +79,84 @@
 
 .drive-ahead-controls {
     display: none;
-    grid-template-columns: repeat(3, minmax(72px, 1fr));
-    gap: 10px;
-    width: min(100%, 440px);
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    width: min(100%, 420px);
     touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+}
+
+.drive-ahead-joystick {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.drive-ahead-joystick-base {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 96px;
+    height: 96px;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    background: var(--surface);
+    box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.08);
+    touch-action: none;
     user-select: none;
     -webkit-user-select: none;
 }
 
-.drive-ahead-control {
-    min-height: 50px;
+.drive-ahead-joystick-base.is-active {
+    border-color: var(--accent);
+}
+
+.drive-ahead-joystick-hint {
+    position: absolute;
+    color: var(--text-tertiary);
+    font-size: 12px;
+    font-weight: 700;
+    pointer-events: none;
+}
+
+.drive-ahead-joystick-hint.is-left {
+    left: 8px;
+}
+
+.drive-ahead-joystick-hint.is-right {
+    right: 8px;
+}
+
+.drive-ahead-joystick-hint.is-up {
+    top: 6px;
+}
+
+.drive-ahead-joystick-knob {
+    width: 44px;
+    height: 44px;
     border: 1px solid var(--border);
-    border-radius: 14px;
+    border-radius: 50%;
+    background: var(--surface-solid);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+    pointer-events: none;
+    will-change: transform;
+}
+
+.drive-ahead-joystick-base.is-active .drive-ahead-joystick-knob {
+    border-color: var(--accent);
+    background: var(--accent);
+}
+
+.drive-ahead-control {
+    min-width: 96px;
+    min-height: 60px;
+    padding: 0 20px;
+    border: 1px solid var(--border);
+    border-radius: 18px;
     background: var(--surface);
     color: var(--text-primary);
     font-size: 20px;
@@ -99,15 +165,17 @@
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
+    -webkit-touch-callout: none;
 }
 
 .drive-ahead-control.is-pressed,
 .drive-ahead-control:active {
     background: var(--surface-solid);
-    transform: scale(0.97);
+    transform: scale(0.96);
 }
 
 .drive-ahead-jump {
+    border-color: var(--accent);
     background: var(--accent);
     color: #fff;
 }
@@ -122,12 +190,12 @@
 }
 
 :where(.drive-ahead-game.is-touch) .drive-ahead-canvas {
-    width: min(100%, 820px, calc((92vh - 335px) * 1.64));
-    width: min(100%, 820px, calc((92dvh - 335px) * 1.64));
+    width: min(100%, 820px, calc((92vh - 355px) * 1.64));
+    width: min(100%, 820px, calc((92dvh - 355px) * 1.64));
 }
 
 :where(.drive-ahead-game.is-touch) .drive-ahead-controls {
-    display: grid;
+    display: flex;
 }
 
 @media (max-width: 600px),
@@ -138,12 +206,12 @@
     }
 
     .drive-ahead-canvas {
-        width: min(100%, 820px, calc((92vh - 335px) * 1.64));
-        width: min(100%, 820px, calc((92dvh - 335px) * 1.64));
+        width: min(100%, 820px, calc((92vh - 355px) * 1.64));
+        width: min(100%, 820px, calc((92dvh - 355px) * 1.64));
     }
 
     .drive-ahead-controls {
-        display: grid;
+        display: flex;
     }
 }
 
@@ -153,18 +221,28 @@
     }
 
     .drive-ahead-canvas {
-        width: min(100%, calc((86vh - 215px) * 1.64));
-        width: min(100%, calc((86dvh - 215px) * 1.64));
+        width: min(100%, calc((86vh - 255px) * 1.64));
+        width: min(100%, calc((86dvh - 255px) * 1.64));
         border-radius: 15px;
     }
 
     .drive-ahead-controls {
-        gap: 8px;
         width: min(100%, 380px);
     }
 
+    .drive-ahead-joystick-base {
+        width: 86px;
+        height: 86px;
+    }
+
+    .drive-ahead-joystick-knob {
+        width: 40px;
+        height: 40px;
+    }
+
     .drive-ahead-control {
-        min-height: 46px;
+        min-width: 88px;
+        min-height: 54px;
     }
 }
 
@@ -174,11 +252,23 @@
     }
 
     .drive-ahead-canvas {
-        width: min(100%, calc((82vh - 185px) * 1.64));
-        width: min(100%, calc((82dvh - 185px) * 1.64));
+        width: min(100%, calc((82vh - 220px) * 1.64));
+        width: min(100%, calc((82dvh - 220px) * 1.64));
+    }
+
+    .drive-ahead-joystick-base {
+        width: 72px;
+        height: 72px;
+    }
+
+    .drive-ahead-joystick-knob {
+        width: 34px;
+        height: 34px;
     }
 
     .drive-ahead-control {
-        min-height: 38px;
+        min-width: 76px;
+        min-height: 44px;
+        font-size: 18px;
     }
 }

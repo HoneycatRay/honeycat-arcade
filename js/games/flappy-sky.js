@@ -634,6 +634,10 @@ window.MiniArcadeGames.flappySky = {
         }
 
         function handlePointerDown(event) {
+            if (destroyed || paused) {
+                return;
+            }
+
             event.preventDefault();
             canvas.focus();
             flap();

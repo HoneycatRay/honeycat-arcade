@@ -80,7 +80,13 @@ window.MiniArcadeGames.game2048 = {
         let hasWon = false;
         let destroyed = false;
         let pointerStart = null;
+        let activePointerId = null;
         const tileAnimations = new Map();
+
+        function clearPointerState() {
+            pointerStart = null;
+            activePointerId = null;
+        }
 
         function createEmptyBoard() {
             return Array.from(
@@ -349,6 +355,7 @@ window.MiniArcadeGames.game2048 = {
 
         function finishGame() {
             gameOver = true;
+            clearPointerState();
             statusElement.textContent =
                 `遊戲結束，最終分數 ${score}。按 WASD 重新開始。`;
             api.recordScore(score);
@@ -360,6 +367,11 @@ window.MiniArcadeGames.game2048 = {
             }
 
             paused = !paused;
+
+            if (paused) {
+                clearPointerState();
+            }
+
             statusElement.textContent = paused
                 ? "已暫停"
                 : hasWon
@@ -399,6 +411,17 @@ window.MiniArcadeGames.game2048 = {
         }
 
         function handlePointerDown(event) {
+            if (
+                paused ||
+                gameOver ||
+                destroyed ||
+                (event.button !== undefined && event.button !== 0)
+            ) {
+                return;
+            }
+
+            event.preventDefault();
+            activePointerId = event.pointerId;
             pointerStart = {
                 x: event.clientX,
                 y: event.clientY
@@ -406,13 +429,13 @@ window.MiniArcadeGames.game2048 = {
         }
 
         function handlePointerUp(event) {
-            if (!pointerStart) {
+            if (!pointerStart || event.pointerId !== activePointerId) {
                 return;
             }
 
             const deltaX = event.clientX - pointerStart.x;
             const deltaY = event.clientY - pointerStart.y;
-            pointerStart = null;
+            clearPointerState();
 
             if (Math.max(Math.abs(deltaX), Math.abs(deltaY)) < 24) {
                 return;
@@ -425,8 +448,14 @@ window.MiniArcadeGames.game2048 = {
             }
         }
 
-        function handlePointerCancel() {
-            pointerStart = null;
+        function handlePointerCancel(event) {
+            if (event.pointerId === activePointerId) {
+                clearPointerState();
+            }
+        }
+
+        function handleWindowBlur() {
+            clearPointerState();
         }
 
         function destroy() {
@@ -435,8 +464,10 @@ window.MiniArcadeGames.game2048 = {
             }
 
             destroyed = true;
+            clearPointerState();
             cancelTileAnimations();
             document.removeEventListener("keydown", handleKeyDown);
+            window.removeEventListener("blur", handleWindowBlur);
             boardElement.removeEventListener(
                 "pointerdown",
                 handlePointerDown
@@ -452,6 +483,7 @@ window.MiniArcadeGames.game2048 = {
         }
 
         document.addEventListener("keydown", handleKeyDown);
+        window.addEventListener("blur", handleWindowBlur);
         boardElement.addEventListener("pointerdown", handlePointerDown);
         boardElement.addEventListener("pointerup", handlePointerUp);
         boardElement.addEventListener("pointercancel", handlePointerCancel);
