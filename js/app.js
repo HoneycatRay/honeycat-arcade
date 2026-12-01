@@ -549,7 +549,8 @@
                     recordScore,
                     markGameInProgress,
                     reportInvalidAction,
-                    reportValidAction
+                    reportValidAction,
+                    utils: window.MiniArcadeUtils
                 }
             );
 
