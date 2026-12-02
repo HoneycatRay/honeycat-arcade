@@ -566,7 +566,8 @@
                     markGameInProgress,
                     reportInvalidAction,
                     reportValidAction,
-                    audio: window.MiniArcadeAudio
+                    audio: window.MiniArcadeAudio,
+                    utils: window.MiniArcadeUtils
                 }
             );
 

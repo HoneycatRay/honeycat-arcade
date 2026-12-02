@@ -1,0 +1,193 @@
+/**
+ * Mini Arcade
+ * Shared Virtual Touch Controls Styles
+ *
+ * 共用虛擬按鍵與方向鍵（D-pad）樣式，採 `.ma-` 前綴避免與
+ * `css/virtual-joystick.css` 及各遊戲專屬樣式衝突。
+ */
+
+:root {
+    --ma-control-size: 52px;
+    --ma-control-gap: 8px;
+    --ma-control-radius: var(--radius-small, 14px);
+    --ma-control-bg: var(--surface-solid, #ffffff);
+    --ma-control-surface: var(--surface, rgba(255, 255, 255, 0.78));
+    --ma-control-border: var(--border, rgba(0, 0, 0, 0.08));
+    --ma-control-text: var(--text-primary, #1d1d1f);
+    --ma-control-shadow: 0 2px 10px rgba(0, 0, 0, 0.07);
+    --ma-control-pressed-bg: var(--accent, #0071e3);
+    --ma-control-pressed-text: #ffffff;
+    --ma-control-pressed-shadow: 0 1px 4px rgba(0, 113, 227, 0.28);
+}
+
+[data-theme="dark"] {
+    --ma-control-bg: var(--surface-solid, #1c1c1e);
+    --ma-control-surface: var(--surface, rgba(30, 30, 32, 0.78));
+    --ma-control-border: var(--border, rgba(255, 255, 255, 0.12));
+    --ma-control-text: var(--text-primary, #f5f5f7);
+    --ma-control-shadow: 0 4px 14px rgba(0, 0, 0, 0.36);
+    --ma-control-pressed-bg: var(--accent, #0071e3);
+    --ma-control-pressed-text: #ffffff;
+    --ma-control-pressed-shadow: 0 1px 6px rgba(0, 113, 227, 0.45);
+}
+
+/* -----------------------------------------
+   Shared D-pad Container
+   ----------------------------------------- */
+
+.ma-dpad {
+    display: inline-grid;
+    gap: var(--ma-control-gap);
+    padding: 6px;
+    border-radius: var(--radius-medium, 22px);
+    background: var(--ma-control-surface);
+    border: 1px solid var(--ma-control-border);
+    box-shadow: var(--shadow-small, 0 4px 20px rgba(0, 0, 0, 0.06));
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.ma-dpad.is-disabled {
+    opacity: 0.5;
+    pointer-events: none;
+}
+
+.ma-dpad--cross {
+    grid-template-columns: repeat(3, minmax(44px, var(--ma-control-size)));
+    grid-template-rows: repeat(3, minmax(44px, var(--ma-control-size)));
+    grid-template-areas:
+        ". up ."
+        "left . right"
+        ". down .";
+    align-items: center;
+    justify-items: center;
+}
+
+.ma-dpad--horizontal {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(44px, var(--ma-control-size));
+    grid-template-rows: minmax(44px, var(--ma-control-size));
+    align-items: center;
+    justify-items: center;
+}
+
+/* -----------------------------------------
+   Shared D-pad & Action Buttons
+   ----------------------------------------- */
+
+.ma-dpad-btn,
+.ma-control-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    width: var(--ma-control-size);
+    height: var(--ma-control-size);
+    padding: 0;
+    border: 1px solid var(--ma-control-border);
+    border-radius: var(--ma-control-radius);
+    background: var(--ma-control-bg);
+    color: var(--ma-control-text);
+    box-shadow: var(--ma-control-shadow);
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+        transform 120ms ease,
+        background-color 120ms ease,
+        border-color 120ms ease,
+        color 120ms ease,
+        box-shadow 120ms ease;
+}
+
+.ma-dpad--cross .ma-dpad-btn--up {
+    grid-area: up;
+}
+
+.ma-dpad--cross .ma-dpad-btn--down {
+    grid-area: down;
+}
+
+.ma-dpad--cross .ma-dpad-btn--left {
+    grid-area: left;
+}
+
+.ma-dpad--cross .ma-dpad-btn--right {
+    grid-area: right;
+}
+
+@media (hover: hover) {
+    .ma-dpad-btn:hover:not(:disabled),
+    .ma-control-btn:hover:not(:disabled) {
+        border-color: var(--accent, #0071e3);
+    }
+}
+
+.ma-dpad-btn:focus-visible,
+.ma-control-btn:focus-visible {
+    outline: 2px solid var(--accent, #0071e3);
+    outline-offset: 2px;
+}
+
+.ma-dpad-btn:active:not(:disabled),
+.ma-dpad-btn.is-pressed:not(:disabled),
+.ma-control-btn:active:not(:disabled),
+.ma-control-btn.is-pressed:not(:disabled) {
+    background: var(--ma-control-pressed-bg);
+    border-color: var(--ma-control-pressed-bg);
+    color: var(--ma-control-pressed-text);
+    box-shadow: var(--ma-control-pressed-shadow);
+    transform: scale(0.95);
+}
+
+.ma-dpad-btn:disabled,
+.ma-control-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+
+/* -----------------------------------------
+   Responsive Sizing (Always >= 44x44px)
+   ----------------------------------------- */
+
+@media (max-width: 600px) {
+    :root {
+        --ma-control-size: 48px;
+        --ma-control-gap: 6px;
+    }
+}
+
+@media (max-height: 560px) {
+    :root {
+        --ma-control-size: 44px;
+        --ma-control-gap: 6px;
+    }
+}
+
+/* -----------------------------------------
+   Reduced Motion
+   ----------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+    .ma-dpad-btn,
+    .ma-control-btn {
+        transition: none;
+    }
+
+    .ma-dpad-btn:active:not(:disabled),
+    .ma-dpad-btn.is-pressed:not(:disabled),
+    .ma-control-btn:active:not(:disabled),
+    .ma-control-btn.is-pressed:not(:disabled) {
+        transform: none;
+    }
+}
