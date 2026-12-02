@@ -8,7 +8,8 @@
  * - fetch：僅攔截同源 GET 請求，略過外部網域（如 Google Tag Manager）
  */
 
-const CACHE_NAME = "mini-arcade-v1";
+const CACHE_PREFIX = "mini-arcade-";
+const CACHE_NAME = `${CACHE_PREFIX}v1`;
 
 const PRECACHE_ASSETS = [
     "./",
@@ -60,7 +61,11 @@ self.addEventListener("activate", event => {
             .then(cacheNames =>
                 Promise.all(
                     cacheNames
-                        .filter(cacheName => cacheName !== CACHE_NAME)
+                        .filter(
+                            cacheName =>
+                                cacheName.startsWith(CACHE_PREFIX) &&
+                                cacheName !== CACHE_NAME
+                        )
                         .map(cacheName => caches.delete(cacheName))
                 )
             )
