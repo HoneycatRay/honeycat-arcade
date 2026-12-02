@@ -564,11 +564,8 @@
                     markGameInProgress,
                     reportInvalidAction,
                     reportValidAction,
-<<<<<<< HEAD
+                    audio: window.MiniArcadeAudio,
                     utils: window.MiniArcadeUtils
-=======
-                    audio: window.MiniArcadeAudio
->>>>>>> origin/main
                 }
             );
 
