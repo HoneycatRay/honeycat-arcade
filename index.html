@@ -122,6 +122,33 @@
 
         <div class="header-actions">
 
+            <!-- 音效開關 -->
+            <button
+                id="muteButton"
+                class="icon-button mute-button"
+                type="button"
+                title="關閉音效"
+                aria-label="關閉音效"
+                aria-pressed="false"
+            >
+                <svg
+                    class="mute-button-icon"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                >
+                    <path d="M11 5L6 9H3v6h3l5 4V5z" />
+                    <path class="mute-icon-wave" d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                    <path class="mute-icon-wave" d="M18.36 5.64a9 9 0 0 1 0 12.72" />
+                    <line class="mute-icon-slash" x1="16" y1="9.5" x2="21" y2="14.5" />
+                    <line class="mute-icon-slash" x1="21" y1="9.5" x2="16" y2="14.5" />
+                </svg>
+            </button>
+
             <!-- 主題切換 -->
             <button
                 id="themeButton"
@@ -413,6 +440,7 @@
 
 
     <script src="js/storage.js"></script>
+    <script src="js/audio.js"></script>
     <script src="js/virtual-joystick.js"></script>
     <script src="js/utils/canvas-input.js"></script>
     <script src="js/games/snake.js"></script>

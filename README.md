@@ -26,6 +26,7 @@ Mini Arcade 目前是一個以「遊戲平台 + 獨立遊戲模組」為核心�
 - 俄羅斯方塊（Tetris）
 - Flappy Sky
 - Drive Ahead
+- 蜂蜜貓打排球（Honeycat Volleyball）
 
 未來計畫延伸的遊戲包括：
 
@@ -53,7 +54,13 @@ Mini Arcade 目前是一個以「遊戲平台 + 獨立遊戲模組」為核心�
 Mini-Arcade/
 ├── index.html
 ├── README.md
+├── CONTRIBUTING.md
 ├── .gitignore
+├── .github/
+│   ├── scripts/
+│   │   └── smoke_test.py
+│   └── workflows/
+│       └── smoke-test.yml
 ├── assets/
 │   └── icons/
 │       └── favicon.svg
@@ -64,23 +71,22 @@ Mini-Arcade/
 │       ├── 2048.css
 │       ├── drive-ahead.css
 │       ├── flappy-sky.css
+│       ├── honey-cat-volleyball.css
 │       ├── minesweeper.css
 │       ├── snake.css
 │       └── tetris.css
-├── js/
-│   ├── app.js
-│   ├── storage.js
-│   ├── virtual-joystick.js
-│   └── games/
-│       ├── 2048.js
-│       ├── drive-ahead.js
-│       ├── flappy-sky.js
-│       ├── minesweeper.js
-│       ├── snake.js
-│       └── tetris.js
-└── assets/
-    ├── icons/
-    └── sounds/
+└── js/
+    ├── app.js
+    ├── storage.js
+    ├── virtual-joystick.js
+    └── games/
+        ├── 2048.js
+        ├── drive-ahead.js
+        ├── flappy-sky.js
+        ├── honey-cat-volleyball.js
+        ├── minesweeper.js
+        ├── snake.js
+        └── tetris.js
 ```
 
 ## 架構設計原則
@@ -273,6 +279,7 @@ Mini Arcade 是純前端專案，幾乎不需要額外依賴：
 <script src="js/games/tetris.js"></script>
 <script src="js/games/flappy-sky.js"></script>
 <script src="js/games/drive-ahead.js"></script>
+<script src="js/games/honey-cat-volleyball.js"></script>
 <script src="js/app.js"></script>
 ```
 
@@ -336,6 +343,12 @@ Mini Arcade 是純前端專案，幾乎不需要額外依賴：
 - 在側視角競技場中駕駛特技車與對手對戰
 - 只有撞中對手駕駛頭部才得 1 分，一般車身碰撞不會得分，每次得分後重置回合
 - 先得 3 分者獲勝；若因同幀互中成為 3 : 3 則進入加賽（突然死亡），先命中者勝（加賽再次互中則重打）
+
+### 7. 蜂蜜貓打排球（Honeycat Volleyball）
+
+- 操控三花貓在沙灘球場上跳躍、撲球救球與空中殺球，讓蜂蜜排球落地於對手場地得分
+- 支援單人對戰電腦（輕鬆 / 標準 / 挑戰三種難度）與本機雙人同鍵盤對戰，並可選擇目標分數（5 / 10 / 15 分）
+- 單人模式支援行動裝置觸控按鍵，並完整支援深淺色主題切換
 
 ## 開發規範與原則
 
