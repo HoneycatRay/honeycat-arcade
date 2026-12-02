@@ -48,6 +48,7 @@
     font-size: 13px;
     line-height: 1;
     cursor: pointer;
+    touch-action: manipulation;
     transition:
         background var(--transition),
         border-color var(--transition);
@@ -70,6 +71,7 @@
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.02em;
+    white-space: nowrap;
 }
 
 .honey-cat-volleyball-canvas {
@@ -102,73 +104,101 @@
 }
 
 .honey-cat-volleyball-status {
-    min-height: 1.5em;
+    min-height: 1.4em;
     margin: 0;
     color: var(--text-secondary);
     font-size: 14px;
-    line-height: 1.5;
+    line-height: 1.45;
     text-align: center;
 }
 
+/* =========================================
+   Grouped Two-Thumb Touch Controls
+   左側移動組（← / →）與右側動作組（跳躍 / 撲・殺）
+   ========================================= */
+
 .honey-cat-volleyball-controls {
     display: none;
-    grid-template-columns: repeat(4, minmax(64px, 1fr));
-    gap: 10px;
-    width: min(100%, 520px);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    align-items: stretch;
+    gap: 16px;
+    width: min(100%, 540px);
     touch-action: manipulation;
     user-select: none;
     -webkit-user-select: none;
 }
 
-.honey-cat-volleyball-control {
-    min-height: 50px;
-    padding: 0 10px;
+.honey-cat-volleyball-control-group {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+    padding: 6px;
     border: 1px solid var(--border);
-    border-radius: 14px;
-    background: var(--surface);
+    border-radius: 18px;
+    background: color-mix(in srgb, var(--surface) 72%, transparent);
+    min-width: 0;
+}
+
+.honey-cat-volleyball-control {
+    min-width: 0;
+    min-height: 50px;
+    padding: 0 8px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface-solid);
     color: var(--text-primary);
     font-size: 16px;
     font-weight: 700;
+    white-space: nowrap;
     cursor: pointer;
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
+    -webkit-touch-callout: none;
     transition:
-        transform 100ms ease,
-        background var(--transition);
+        transform 80ms ease,
+        background var(--transition),
+        border-color var(--transition);
 }
 
 .honey-cat-volleyball-control.is-pressed,
 .honey-cat-volleyball-control:active {
-    background: var(--surface-solid);
+    border-color: var(--accent);
+    background: var(--surface);
     transform: scale(0.96);
 }
 
 .honey-cat-volleyball-control-action {
     background: var(--accent);
-    border-color: transparent;
+    border-color: var(--accent);
     color: #fff;
 }
 
 .honey-cat-volleyball-control-action.is-pressed,
 .honey-cat-volleyball-control-action:active {
+    border-color: var(--accent-hover);
     background: var(--accent-hover);
 }
+
+/* =========================================
+   Touch, Tablet & Mobile Visibility
+   ========================================= */
 
 :where(.honey-cat-volleyball-game.is-touch) {
     gap: 8px;
 }
 
 :where(.honey-cat-volleyball-game.is-touch) .honey-cat-volleyball-canvas {
-    width: min(100%, 820px, calc((92vh - 365px) * 1.64));
-    width: min(100%, 820px, calc((92dvh - 365px) * 1.64));
+    width: min(100%, 760px, calc((90vh - 345px) * 1.64));
+    width: min(100%, 760px, calc((90dvh - 345px) * 1.64));
 }
 
 :where(.honey-cat-volleyball-game.is-touch) .honey-cat-volleyball-controls {
     display: grid;
 }
 
-@media (max-width: 600px),
+@media (max-width: 900px),
+    (max-height: 560px) and (max-width: 1024px),
     (hover: none) and (pointer: coarse),
     (any-pointer: coarse) and (max-width: 1180px) {
     .honey-cat-volleyball-game {
@@ -176,8 +206,8 @@
     }
 
     .honey-cat-volleyball-canvas {
-        width: min(100%, 820px, calc((92vh - 365px) * 1.64));
-        width: min(100%, 820px, calc((92dvh - 365px) * 1.64));
+        width: min(100%, 740px, calc((90vh - 345px) * 1.64));
+        width: min(100%, 740px, calc((90dvh - 345px) * 1.64));
     }
 
     .honey-cat-volleyball-controls {
@@ -185,9 +215,14 @@
     }
 }
 
+/* =========================================
+   Phone Portrait (<= 600px)
+   ========================================= */
+
 @media (max-width: 600px) {
     .honey-cat-volleyball-game {
         gap: 7px;
+        width: 100%;
     }
 
     .honey-cat-volleyball-toolbar {
@@ -199,19 +234,20 @@
     }
 
     .honey-cat-volleyball-select {
-        height: 34px;
-        padding: 0 8px;
+        height: 32px;
+        padding: 0 7px;
         font-size: 12px;
+        border-radius: 10px;
     }
 
     .honey-cat-volleyball-scoreboard {
-        padding: 6px 12px;
+        padding: 5px 11px;
         font-size: 12px;
     }
 
     .honey-cat-volleyball-canvas {
-        width: min(100%, calc((86vh - 255px) * 1.64));
-        width: min(100%, calc((86dvh - 255px) * 1.64));
+        width: min(100%, calc((90vh - 275px) * 1.64));
+        width: min(100%, calc((90dvh - 275px) * 1.64));
         border-radius: 15px;
     }
 
@@ -220,29 +256,59 @@
     }
 
     .honey-cat-volleyball-controls {
-        gap: 8px;
+        gap: 10px;
         width: min(100%, 400px);
+    }
+
+    .honey-cat-volleyball-control-group {
+        gap: 5px;
+        padding: 5px;
+        border-radius: 15px;
     }
 
     .honey-cat-volleyball-control {
         min-height: 46px;
-        font-size: 15px;
+        padding: 0 6px;
+        font-size: 14px;
+        border-radius: 11px;
     }
 }
 
-@media (max-height: 560px) {
+/* =========================================
+   Short Landscape (e.g. Phone Landscape 844x390)
+   左移動區（← / →）| 沙灘球場 | 右動作區（上跳躍 / 下撲殺）
+   ========================================= */
+
+@media (max-height: 560px) and (min-width: 560px) {
     .honey-cat-volleyball-game {
-        gap: 5px;
+        display: grid;
+        grid-template-columns: minmax(122px, 148px) minmax(0, 1fr) minmax(106px, 134px);
+        grid-template-rows: auto auto auto;
+        grid-template-areas:
+            "toolbar toolbar toolbar"
+            "move canvas action"
+            "status status status";
+        align-items: center;
+        justify-items: center;
+        column-gap: 12px;
+        row-gap: 4px;
+        width: min(100%, 820px);
     }
 
     .honey-cat-volleyball-toolbar {
-        gap: 6px;
+        grid-area: toolbar;
+        gap: 6px 8px;
+    }
+
+    .honey-cat-volleyball-label {
+        font-size: 11px;
     }
 
     .honey-cat-volleyball-select {
-        height: 30px;
-        padding: 0 8px;
-        font-size: 12px;
+        height: 28px;
+        padding: 0 7px;
+        font-size: 11px;
+        border-radius: 9px;
     }
 
     .honey-cat-volleyball-scoreboard {
@@ -251,17 +317,164 @@
     }
 
     .honey-cat-volleyball-canvas {
-        width: min(100%, max(260px, calc((84vh - 165px) * 1.64)));
-        width: min(100%, max(260px, calc((84dvh - 165px) * 1.64)));
+        grid-area: canvas;
+        width: min(100%, 420px, calc((96vh - 178px) * 1.64));
+        width: min(100%, 420px, calc((96dvh - 178px) * 1.64));
         border-radius: 14px;
     }
 
     .honey-cat-volleyball-status {
+        grid-area: status;
         font-size: 12px;
+        line-height: 1.3;
     }
 
-    .honey-cat-volleyball-control {
-        min-height: 38px;
-        font-size: 14px;
+    .honey-cat-volleyball-controls {
+        display: contents;
+        width: auto;
+    }
+
+    .honey-cat-volleyball-move-group {
+        grid-area: move;
+        width: 100%;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+        padding: 6px;
+    }
+
+    .honey-cat-volleyball-move-group .honey-cat-volleyball-control {
+        min-height: 60px;
+        font-size: 18px;
+    }
+
+    .honey-cat-volleyball-action-group {
+        grid-area: action;
+        width: 100%;
+        grid-template-columns: 1fr;
+        gap: 6px;
+        padding: 6px;
+    }
+
+    .honey-cat-volleyball-action-group .honey-cat-volleyball-control {
+        min-height: 44px;
+        font-size: 13px;
+    }
+}
+
+/* =========================================
+   Tablet Landscape Touch (e.g. 1024x768)
+   ========================================= */
+
+@media (min-width: 820px) and (max-width: 1180px) and (min-height: 561px) and (orientation: landscape) and (any-pointer: coarse) {
+    .honey-cat-volleyball-game {
+        display: grid;
+        grid-template-columns: minmax(140px, 168px) minmax(0, 1fr) minmax(120px, 152px);
+        grid-template-rows: auto auto auto;
+        grid-template-areas:
+            "toolbar toolbar toolbar"
+            "move canvas action"
+            "status status status";
+        align-items: center;
+        justify-items: center;
+        column-gap: 16px;
+        row-gap: 10px;
+        width: min(100%, 940px);
+    }
+
+    .honey-cat-volleyball-toolbar {
+        grid-area: toolbar;
+    }
+
+    .honey-cat-volleyball-canvas {
+        grid-area: canvas;
+        width: min(100%, 600px, calc((90vh - 270px) * 1.64));
+        width: min(100%, 600px, calc((90dvh - 270px) * 1.64));
+    }
+
+    .honey-cat-volleyball-status {
+        grid-area: status;
+    }
+
+    .honey-cat-volleyball-controls {
+        display: contents;
+        width: auto;
+    }
+
+    .honey-cat-volleyball-move-group {
+        grid-area: move;
+        width: 100%;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .honey-cat-volleyball-move-group .honey-cat-volleyball-control {
+        min-height: 68px;
+        font-size: 20px;
+    }
+
+    .honey-cat-volleyball-action-group {
+        grid-area: action;
+        width: 100%;
+        grid-template-columns: 1fr;
+    }
+
+    .honey-cat-volleyball-action-group .honey-cat-volleyball-control {
+        min-height: 56px;
+    }
+}
+
+@media (min-width: 820px) and (min-height: 561px) and (orientation: landscape) {
+    :where(.honey-cat-volleyball-game.is-touch) {
+        display: grid;
+        grid-template-columns: minmax(140px, 168px) minmax(0, 1fr) minmax(120px, 152px);
+        grid-template-rows: auto auto auto;
+        grid-template-areas:
+            "toolbar toolbar toolbar"
+            "move canvas action"
+            "status status status";
+        align-items: center;
+        justify-items: center;
+        column-gap: 16px;
+        row-gap: 10px;
+        width: min(100%, 940px);
+    }
+
+    :where(.honey-cat-volleyball-game.is-touch) .honey-cat-volleyball-toolbar {
+        grid-area: toolbar;
+    }
+
+    :where(.honey-cat-volleyball-game.is-touch) .honey-cat-volleyball-canvas {
+        grid-area: canvas;
+        width: min(100%, 600px, calc((90vh - 270px) * 1.64));
+        width: min(100%, 600px, calc((90dvh - 270px) * 1.64));
+    }
+
+    :where(.honey-cat-volleyball-game.is-touch) .honey-cat-volleyball-status {
+        grid-area: status;
+    }
+
+    :where(.honey-cat-volleyball-game.is-touch) .honey-cat-volleyball-controls {
+        display: contents;
+        width: auto;
+    }
+
+    :where(.honey-cat-volleyball-game.is-touch) .honey-cat-volleyball-move-group {
+        grid-area: move;
+        width: 100%;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    :where(.honey-cat-volleyball-game.is-touch) .honey-cat-volleyball-move-group .honey-cat-volleyball-control {
+        min-height: 68px;
+        font-size: 20px;
+    }
+
+    :where(.honey-cat-volleyball-game.is-touch) .honey-cat-volleyball-action-group {
+        grid-area: action;
+        width: 100%;
+        grid-template-columns: 1fr;
+    }
+
+    :where(.honey-cat-volleyball-game.is-touch) .honey-cat-volleyball-action-group .honey-cat-volleyball-control {
+        min-height: 56px;
     }
 }

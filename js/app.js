@@ -11,6 +11,7 @@
  * - 暫停
  * - 重新開始
  * - 主題
+ * - 音效
  * - 全螢幕
  *
  * 注意：
@@ -83,6 +84,9 @@
     const dismissGameStatusButton =
         document.getElementById("dismissGameStatusButton");
 
+    const muteButton =
+        document.getElementById("muteButton");
+
     const themeButton =
         document.getElementById("themeButton");
 
@@ -148,6 +152,8 @@
     function initializeApp() {
 
         initializeTheme();
+
+        initializeAudioControls();
 
         initializeGameSorting();
 
@@ -223,6 +229,8 @@
         gameSortButton.addEventListener(
             "click",
             () => {
+                playAudioEffect("playClick");
+
                 if (gameSortMenu.hidden) {
                     openSortMenu();
                 } else {
@@ -241,6 +249,8 @@
                 if (!option) {
                     return;
                 }
+
+                playAudioEffect("playClick");
 
                 sortMode = option.dataset.sortMode;
                 sortDirection = getSavedSortDirection(sortMode);
@@ -339,6 +349,8 @@
         sortDirectionButton.addEventListener(
             "click",
             () => {
+                playAudioEffect("playClick");
+
                 sortDirection =
                     sortDirection === "asc" ? "desc" : "asc";
 
@@ -513,6 +525,8 @@
             return;
         }
 
+        playAudioEffect("playClick");
+
         /*
          * 重要：
          * 如果目前已經有遊戲，
@@ -551,7 +565,8 @@
                     recordScore,
                     markGameInProgress,
                     reportInvalidAction,
-                    reportValidAction
+                    reportValidAction,
+                    audio: window.MiniArcadeAudio
                 }
             );
 
@@ -583,6 +598,10 @@
        ========================================= */
 
     function closeGame() {
+
+        if (currentGame || gameModal.classList.contains("is-open")) {
+            playAudioEffect("playClick");
+        }
 
         destroyCurrentGame();
         resetInvalidActionHint();
@@ -637,6 +656,10 @@
                 currentGame.id,
                 score
             );
+
+        if (result && result.isNewBest && score > 0) {
+            playAudioEffect("playNewBest");
+        }
 
         /*
          * 如果創下新高，
@@ -827,6 +850,7 @@
         ) {
 
             currentGameInstance.togglePause();
+            playAudioEffect("playPause");
         }
     }
 
@@ -841,6 +865,10 @@
         }
 
         const wasAlreadyOpen = isInstructionsOpen();
+
+        if (!wasAlreadyOpen) {
+            playAudioEffect("playClick");
+        }
 
         resetInvalidActionHint();
 
@@ -873,6 +901,8 @@
         if (!isInstructionsOpen()) {
             return;
         }
+
+        playAudioEffect("playClick");
 
         instructionsModal.classList.add("hidden");
         instructionsModal.classList.remove(
@@ -963,6 +993,8 @@
 
     function toggleTheme() {
 
+        playAudioEffect("playClick");
+
         const currentTheme =
             document.documentElement.dataset.theme;
 
@@ -971,6 +1003,58 @@
                 ? "light"
                 : "dark"
         );
+    }
+
+    /* =========================================
+       Audio
+       ========================================= */
+
+    function playAudioEffect(effectName) {
+        const audio = window.MiniArcadeAudio;
+
+        if (!audio || typeof audio[effectName] !== "function") {
+            return;
+        }
+
+        audio[effectName]();
+    }
+
+    function initializeAudioControls() {
+        updateMuteButton();
+    }
+
+    function updateMuteButton() {
+        if (!muteButton) {
+            return;
+        }
+
+        const audio = window.MiniArcadeAudio;
+        const muted =
+            audio && typeof audio.isMuted === "function"
+                ? Boolean(audio.isMuted())
+                : false;
+
+        muteButton.setAttribute("aria-pressed", String(muted));
+        muteButton.classList.toggle("is-muted", muted);
+
+        const label = muted ? "開啟音效" : "關閉音效";
+        muteButton.setAttribute("aria-label", label);
+        muteButton.setAttribute("title", label);
+    }
+
+    function toggleMute() {
+        const audio = window.MiniArcadeAudio;
+
+        if (!audio || typeof audio.toggleMute !== "function") {
+            return;
+        }
+
+        const muted = audio.toggleMute();
+        updateMuteButton();
+
+        if (!muted) {
+            playAudioEffect("playClick");
+        }
     }
 
     /* =========================================
@@ -1067,6 +1151,15 @@
 
     function initializeButtons() {
 
+        /* 音效 */
+
+        if (muteButton) {
+            muteButton.addEventListener(
+                "click",
+                toggleMute
+            );
+        }
+
         /* 主題 */
 
         themeButton.addEventListener(
@@ -1078,7 +1171,10 @@
 
         fullscreenButton.addEventListener(
             "click",
-            () => toggleFullscreen()
+            () => {
+                playAudioEffect("playClick");
+                toggleFullscreen();
+            }
         );
 
         /* 遊戲全螢幕 */
@@ -1086,6 +1182,7 @@
         gameFullscreenButton.addEventListener(
             "click",
             () => {
+                playAudioEffect("playClick");
 
                 const gameWindow =
                     document.querySelector(
@@ -1154,7 +1251,10 @@
 
         dismissGameStatusButton.addEventListener(
             "click",
-            dismissInstructionHint
+            () => {
+                playAudioEffect("playClick");
+                dismissInstructionHint();
+            }
         );
 
         /* 點擊說明背景 */
