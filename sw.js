@@ -9,7 +9,7 @@
  */
 
 const CACHE_PREFIX = "mini-arcade-";
-const CACHE_NAME = `${CACHE_PREFIX}v14`;
+const CACHE_NAME = `${CACHE_PREFIX}v15`;
 
 const PRECACHE_ASSETS = [
     "./",

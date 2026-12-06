@@ -201,7 +201,7 @@ return {
 ### 4. CSS 分層
 
 - 共用 UI：`css/main.css`
-- 平台可選用共用元件：`css/virtual-joystick.css`
+- 平台可選用共用控制元件：`css/controls.css`、`css/virtual-joystick.css`
 - 遊戲專屬樣式：`css/games/*.css`
 
 這有助於將平台與遊戲樣式分開，並讓新遊戲能獨立新增樣式檔案而不干擾既有 UI。
@@ -237,7 +237,28 @@ const joystick = window.MiniArcadeVirtualJoystick.create({
   - `joystick.reset()`：立即釋放追蹤、將搖桿視覺回正並輸出歸零狀態
   - `joystick.destroy()`：於遊戲關閉或重新啟動時重置、移除所有事件監聽器並卸載 DOM 節點
 
-### 6. 對外品牌名與底層相容介面解耦
+### 6. 共用柔霧動態浮現搖桿（`createFloatingJoystick`）
+
+`js/utils/canvas-input.js`（`window.MiniArcadeUtils` / `api.utils`）與 `css/controls.css` 另外提供平台級「柔霧動態浮現搖桿（Floating Soft Minimal Joystick）」：於觸控容器內任意點按下即浮現 124px 磨砂底座與 48px 圓鈕（自動 `clampAnchor` 防裁切），並以 `requestAnimationFrame`（`dt <= 0.032`）實作 120Hz 超界漸進阻尼與二階彈簧回中。
+
+```javascript
+const joystick = api.utils.createFloatingJoystick(touchArea, {
+    feel: "silky",        // "silky"（預設） | "crisp" | "weighted"
+    idleMode: "peek",     // "peek"（左下淡顯待機） | "hidden"（未觸碰隱藏）
+    dynamicFollow: false, // true 時超界拖曳會牽引底座跟隨
+    onStart(vec) {},
+    onChange(vec) {},     // { x, y, magnitude, angle, active }
+    onEnd(vec) {}
+});
+```
+
+- **生命週期方法**：
+  - `joystick.getVector()`：取得 `{ x, y, magnitude, angle, active }` 副本
+  - `joystick.setOptions(partialOptions)`：動態切換 `feel`、`idleMode`、`dynamicFollow` 與回呼
+  - `joystick.reset()`：立即釋放追蹤、歸零輸出並復位
+  - `joystick.destroy()`：取消動畫迴圈、移除所有事件監聽器並卸載 DOM 節點
+
+### 7. 對外品牌名與底層相容介面解耦
 
 本專案遵循「對外品牌名與底層相容介面解耦」原則：
 
