@@ -128,6 +128,7 @@ button {
 
     width: 42px;
     height: 42px;
+    flex-shrink: 0;
 
     display: flex;
 
@@ -162,6 +163,49 @@ button {
     outline: 2px solid var(--accent);
 
     outline-offset: 2px;
+}
+
+#copyGameLinkButton {
+
+    color: var(--text-primary);
+
+    transition:
+        transform var(--transition),
+        background var(--transition),
+        color var(--transition),
+        border-color var(--transition);
+}
+
+#copyGameLinkButton .copy-link-icon {
+
+    width: 18px;
+    height: 18px;
+
+    display: block;
+
+    pointer-events: none;
+}
+
+#copyGameLinkButton.is-copied {
+
+    color: #0056b3;
+
+    border-color: color-mix(
+        in srgb,
+        #0056b3 40%,
+        transparent
+    );
+}
+
+[data-theme="dark"] #copyGameLinkButton.is-copied {
+
+    color: #5ca9ff;
+
+    border-color: color-mix(
+        in srgb,
+        #5ca9ff 45%,
+        transparent
+    );
 }
 
 .mute-button {
@@ -1643,8 +1687,17 @@ body.modal-open [contenteditable="true"],
     border-bottom: 1px solid var(--border);
 }
 
+#closeGameButton {
+
+    flex-shrink: 0;
+
+    white-space: nowrap;
+}
+
 
 .game-title-area {
+
+    min-width: 0;
 
     text-align: center;
 }
@@ -1669,6 +1722,8 @@ body.modal-open [contenteditable="true"],
 .game-actions {
 
     display: flex;
+
+    flex-shrink: 0;
 
     gap: 8px;
 }
@@ -1737,6 +1792,13 @@ body.modal-open [contenteditable="true"],
     line-height: 1.5;
 
     text-align: left;
+
+    transition: opacity var(--transition);
+}
+
+.game-status.is-fading {
+
+    opacity: 0;
 }
 
 .game-status-dismiss {
@@ -1832,7 +1894,9 @@ body.modal-open [contenteditable="true"],
 
     body,
     .icon-button,
+    #copyGameLinkButton,
     .mute-button,
+    .game-status,
     .primary-button,
     .secondary-button,
     .sort-select,
@@ -2402,4 +2466,52 @@ body.modal-open [contenteditable="true"],
         font-size: 13px;
     }
 
+}
+
+
+/* -----------------------------------------
+   Embed Mode
+   ----------------------------------------- */
+
+body.embed-mode {
+
+    min-height: 100vh;
+    min-height: 100dvh;
+
+    overflow: hidden;
+}
+
+body.embed-mode .app-header,
+body.embed-mode .hero,
+body.embed-mode .library,
+body.embed-mode #siteFooter,
+body.embed-mode #closeGameButton {
+
+    display: none;
+}
+
+body.embed-mode #gameModal {
+
+    padding: 0;
+}
+
+body.embed-mode #gameModal .game-window {
+
+    width: 100%;
+    max-width: 100%;
+
+    height: 100vh;
+    height: 100dvh;
+
+    max-height: 100vh;
+    max-height: 100dvh;
+
+    border-radius: 0;
+    border: none;
+    box-shadow: none;
+}
+
+body.embed-mode .game-title-area {
+
+    text-align: left;
 }
