@@ -2649,7 +2649,7 @@
             confirmResetButton.textContent = "確認重置此遊戲";
         } else {
             statsConfirmMessage.textContent =
-                "確定要清除全部遊戲的最高分、歷史統計與平台設定（主題、排序、音效）嗎？此操作無法復原。";
+                "確定要清除全部遊戲的最高分、歷史統計、收藏與平台設定（主題、排序、音效）嗎？此操作無法復原。";
             confirmResetButton.textContent = "確認全部重置";
         }
 
@@ -2707,6 +2707,7 @@
                 MiniArcadeStorage.clearGameData(activeGame.id);
                 hideResetConfirmation();
                 renderStatsModal();
+                renderHeroActions();
                 renderGameLibrary();
                 setStatsFeedback(`已清除「${activeGame.name}」的紀錄。`);
             } else {
@@ -2729,8 +2730,10 @@
             resetPlatformUiSettingsAfterClearAll();
             hideResetConfirmation();
             renderStatsModal();
-            renderGameLibrary();
-            setStatsFeedback("已清除全部遊戲紀錄與平台設定。");
+            renderCategoryFilterBar();
+            resetLibraryFilters();
+            renderHeroActions();
+            setStatsFeedback("已清除全部遊戲紀錄、收藏與平台設定。");
         }
     }
 

@@ -2177,7 +2177,7 @@ body.modal-open [contenteditable="true"],
 
     margin-bottom: 6px;
 
-    color: var(--text-tertiary);
+    color: var(--text-secondary);
 
     font-size: 12px;
 
@@ -2246,7 +2246,7 @@ body.modal-open [contenteditable="true"],
 
 .stats-section-subtitle {
 
-    color: var(--text-tertiary);
+    color: var(--text-secondary);
 
     font-size: 12px;
 }
@@ -2291,7 +2291,7 @@ body.modal-open [contenteditable="true"],
 
 .stats-chart-axis-label {
 
-    fill: var(--text-tertiary);
+    fill: var(--text-secondary);
 
     font-size: 11px;
 
@@ -2433,7 +2433,7 @@ body.modal-open [contenteditable="true"],
 
     min-width: 26px;
 
-    color: var(--text-tertiary);
+    color: var(--text-secondary);
 
     font-size: 12px;
 
@@ -2470,17 +2470,28 @@ body.modal-open [contenteditable="true"],
 
     background: color-mix(
         in srgb,
-        var(--accent) 14%,
+        var(--accent) 12%,
         transparent
     );
 
-    color: var(--accent);
+    color: #0056b3;
 
     font-size: 11px;
 
     font-weight: 600;
 
     white-space: nowrap;
+}
+
+[data-theme="dark"] .stats-best-badge {
+
+    background: color-mix(
+        in srgb,
+        var(--accent) 20%,
+        transparent
+    );
+
+    color: #5ca9ff;
 }
 
 .stats-history-score {
