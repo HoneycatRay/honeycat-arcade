@@ -706,7 +706,14 @@ window.MiniArcadeGames.snake = {
 
         function handleKeyDown(event) {
 
-            const key = event.key.toLowerCase();
+            if (event.ctrlKey || event.altKey || event.metaKey) {
+                return;
+            }
+
+            const key =
+                api.utils && typeof api.utils.normalizeKeyboardKey === "function"
+                    ? api.utils.normalizeKeyboardKey(event)
+                    : event.key.toLowerCase();
 
             /* 防止遊戲中使用方向鍵捲動頁面 */
 

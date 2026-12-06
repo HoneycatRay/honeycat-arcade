@@ -705,7 +705,14 @@ window.MiniArcadeGames.flappySky = {
         }
 
         function handleKeyDown(event) {
-            const key = event.key.toLowerCase();
+            if (event.ctrlKey || event.altKey || event.metaKey) {
+                return;
+            }
+
+            const key =
+                api.utils && typeof api.utils.normalizeKeyboardKey === "function"
+                    ? api.utils.normalizeKeyboardKey(event)
+                    : event.key.toLowerCase();
 
             if (
                 key !== " " &&

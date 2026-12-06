@@ -1447,10 +1447,111 @@ window.MiniArcadeUtils = (() => {
         };
     }
 
+    const KEY_CODE_MAP = {
+        Space: " ",
+        ArrowUp: "arrowup",
+        ArrowDown: "arrowdown",
+        ArrowLeft: "arrowleft",
+        ArrowRight: "arrowright",
+        Enter: "enter",
+        NumpadEnter: "enter",
+        Escape: "escape",
+        Slash: "/",
+        NumpadDivide: "/"
+    };
+
+    function toHalfWidthAscii(value) {
+        if (typeof value !== "string" || !value) {
+            return "";
+        }
+
+        let result = "";
+
+        for (let index = 0; index < value.length; index++) {
+            const charCode = value.charCodeAt(index);
+
+            if (charCode === 0x3000) {
+                result += " ";
+            } else if (charCode >= 0xff01 && charCode <= 0xff5e) {
+                result += String.fromCharCode(charCode - 0xfee0);
+            } else {
+                result += value[index];
+            }
+        }
+
+        return result;
+    }
+
+    function normalizeKeyCode(code) {
+        if (typeof code !== "string" || !code) {
+            return "";
+        }
+
+        if (Object.prototype.hasOwnProperty.call(KEY_CODE_MAP, code)) {
+            return KEY_CODE_MAP[code];
+        }
+
+        if (/^Key[A-Z]$/.test(code)) {
+            return code.slice(3).toLowerCase();
+        }
+
+        if (/^Digit[0-9]$/.test(code)) {
+            return code.slice(5);
+        }
+
+        if (/^Numpad[0-9]$/.test(code)) {
+            return code.slice(6);
+        }
+
+        return "";
+    }
+
+    /**
+     * 將 KeyboardEvent 標準化為小寫遊戲按鍵字串，
+     * 支援中文輸入法（注音／倉頡／IME 的 `Process` 或非拉丁字元）、全形字元與大寫鎖定，
+     * 並保留非 QWERTY 拉丁鍵盤配置與合成事件的相容性。
+     *
+     * @param {KeyboardEvent} event
+     * @returns {string}
+     */
+    function normalizeKeyboardKey(event) {
+        if (!event || typeof event !== "object") {
+            return "";
+        }
+
+        const rawKey =
+            typeof event.key === "string"
+                ? toHalfWidthAscii(event.key).toLowerCase()
+                : "";
+
+        if (
+            rawKey === " " ||
+            rawKey === "/" ||
+            rawKey === "enter" ||
+            rawKey === "escape" ||
+            rawKey === "arrowup" ||
+            rawKey === "arrowdown" ||
+            rawKey === "arrowleft" ||
+            rawKey === "arrowright" ||
+            /^[a-z0-9]$/.test(rawKey)
+        ) {
+            return rawKey;
+        }
+
+        const codeKey = normalizeKeyCode(event.code);
+
+        if (codeKey) {
+            return codeKey;
+        }
+
+        return rawKey;
+    }
+
     return {
         setupHiDPICanvas,
         createSwipeDetector,
         createVirtualDpad,
-        createGameLoop
+        createGameLoop,
+        normalizeKeyboardKey
     };
 })();

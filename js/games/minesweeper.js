@@ -31,7 +31,7 @@ window.MiniArcadeGames.minesweeper = {
         <ul>
             <li>點擊格子：翻開格子</li>
             <li>右鍵、手機／平板長按格子，或切換「模式：插旗」後點擊：插旗 / 取消旗標</li>
-            <li>方向鍵：移動焦點；Enter / 空白鍵：操作焦點格</li>
+            <li>方向鍵或 WASD：移動焦點；Enter / 空白鍵：操作焦點格</li>
             <li>使用上方暫停按鈕可暫停計時與操作</li>
         </ul>
 
@@ -675,21 +675,29 @@ window.MiniArcadeGames.minesweeper = {
         }
 
         function handleBoardKeyDown(event) {
+            if (event.ctrlKey || event.altKey || event.metaKey) {
+                return;
+            }
+
             const index = getCellIndex(event.target);
 
             if (index === null) {
                 return;
             }
 
+            const key =
+                api.utils && typeof api.utils.normalizeKeyboardKey === "function"
+                    ? api.utils.normalizeKeyboardKey(event)
+                    : event.key.toLowerCase();
             let nextIndex = index;
 
-            if (event.key === "ArrowUp") {
+            if (key === "arrowup" || key === "w") {
                 nextIndex -= boardColumns;
-            } else if (event.key === "ArrowDown") {
+            } else if (key === "arrowdown" || key === "s") {
                 nextIndex += boardColumns;
-            } else if (event.key === "ArrowLeft") {
+            } else if (key === "arrowleft" || key === "a") {
                 nextIndex--;
-            } else if (event.key === "ArrowRight") {
+            } else if (key === "arrowright" || key === "d") {
                 nextIndex++;
             } else {
                 return;
