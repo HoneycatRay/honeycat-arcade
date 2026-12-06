@@ -17,6 +17,8 @@ window.MiniArcadeGames.tetris = {
 
     category: "Puzzle",
 
+    tags: ["單人", "觸控友善"],
+
     instructions: `
         <p><strong>遊戲目標</strong></p>
 
