@@ -2387,7 +2387,6 @@ window.MiniArcadeGames.honeyCatVolleyball = {
 
         function handleCanvasPointerDown(event) {
             event.preventDefault();
-            canvas.focus();
 
             if (event.pointerType === "touch") {
                 wrapper.classList.add("is-touch");
@@ -2406,7 +2405,7 @@ window.MiniArcadeGames.honeyCatVolleyball = {
         function handleModeChange() {
             gameMode = modeField.select.value === "pvp" ? "pvp" : "cpu";
             window.MiniArcadeStorage.setSetting(MODE_SETTING, gameMode);
-            canvas.focus();
+            modeField.select.blur();
             resetMatch();
         }
 
@@ -2418,7 +2417,7 @@ window.MiniArcadeGames.honeyCatVolleyball = {
                     DIFFICULTY_SETTING,
                     difficulty
                 );
-                canvas.focus();
+                difficultyField.select.blur();
                 resetMatch();
             }
         }
@@ -2431,7 +2430,7 @@ window.MiniArcadeGames.honeyCatVolleyball = {
                     TARGET_SCORE_SETTING,
                     targetScore
                 );
-                canvas.focus();
+                targetField.select.blur();
                 resetMatch();
             }
         }

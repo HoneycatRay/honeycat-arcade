@@ -653,7 +653,6 @@ window.MiniArcadeGames.flappySky = {
             if (event.pointerType === "touch") {
                 wrapper.classList.add("is-touch");
             }
-            canvas.focus();
             flap();
 
             if (!paused && state === "playing") {
