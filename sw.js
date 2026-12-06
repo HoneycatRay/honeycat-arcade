@@ -9,16 +9,18 @@
  */
 
 const CACHE_PREFIX = "mini-arcade-";
-const CACHE_NAME = `${CACHE_PREFIX}v2`;
+const CACHE_NAME = `${CACHE_PREFIX}v3`;
 
 const PRECACHE_ASSETS = [
     "./",
     "./index.html",
+    "./suggestion.html",
     "./manifest.json",
     "./assets/icons/favicon.svg",
     "./css/main.css",
     "./css/virtual-joystick.css",
     "./css/controls.css",
+    "./css/suggestion.css",
     "./css/games/snake.css",
     "./css/games/2048.css",
     "./css/games/minesweeper.css",
@@ -37,7 +39,9 @@ const PRECACHE_ASSETS = [
     "./js/games/flappy-sky.js",
     "./js/games/drive-ahead.js",
     "./js/games/honey-cat-volleyball.js",
-    "./js/app.js"
+    "./js/app.js",
+    "./js/footer.js",
+    "./js/suggestion.js"
 ];
 
 function isCacheableResponse(response) {
