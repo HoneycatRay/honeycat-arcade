@@ -12,10 +12,27 @@
  */
 
 window.MiniArcadeStorage = (() => {
-    const BEST_PREFIX = "miniArcade_best_";
-    const HISTORY_PREFIX = "miniArcade_history_";
-    const DATA_PREFIX = "miniArcade_data_";
-    const LAST_PLAYED_PREFIX = "miniArcade_lastPlayed_";
+    const STORAGE_PREFIX = "hc-arcade:v1:";
+    const SETTING_PREFIX = `${STORAGE_PREFIX}setting:`;
+
+    const LEGACY_PREFIX = "miniArcade_";
+    const LEGACY_BEST_PREFIX = `${LEGACY_PREFIX}best_`;
+    const LEGACY_HISTORY_PREFIX = `${LEGACY_PREFIX}history_`;
+    const LEGACY_DATA_PREFIX = `${LEGACY_PREFIX}data_`;
+    const LEGACY_LAST_PLAYED_PREFIX = `${LEGACY_PREFIX}lastPlayed_`;
+    const LEGACY_SORT_DIRECTION_PREFIX =
+        `${LEGACY_PREFIX}gameSortDirection_`;
+    const SORT_DIRECTION_SETTING_PREFIX = "sortDirection:";
+
+    const LEGACY_SETTING_MAP = {
+        theme: `${LEGACY_PREFIX}theme`,
+        sortMode: `${LEGACY_PREFIX}gameSortMode`
+    };
+
+    const LEGACY_TO_CANONICAL_SETTING_MAP = {
+        [`${LEGACY_PREFIX}theme`]: "theme",
+        [`${LEGACY_PREFIX}gameSortMode`]: "sortMode"
+    };
 
     // 最多保留多少筆歷史紀錄
     const MAX_HISTORY = 20;
@@ -75,86 +92,229 @@ window.MiniArcadeStorage = (() => {
         return true;
     }
 
+    function getGameStatsKey(gameId) {
+        return `${STORAGE_PREFIX}game:${gameId}:stats`;
+    }
+
+    function getGameLastPlayedKey(gameId) {
+        return `${STORAGE_PREFIX}game:${gameId}:lastPlayed`;
+    }
+
+    function isManagedStorageKey(key) {
+        return (
+            typeof key === "string" &&
+            (
+                key.startsWith(STORAGE_PREFIX) ||
+                key.startsWith(LEGACY_PREFIX)
+            )
+        );
+    }
+
+    function resolveSettingKeys(name) {
+        const rawName = String(name);
+        const canonicalName = rawName.startsWith(SETTING_PREFIX)
+            ? rawName.slice(SETTING_PREFIX.length)
+            : rawName;
+
+        if (
+            Object.prototype.hasOwnProperty.call(
+                LEGACY_TO_CANONICAL_SETTING_MAP,
+                canonicalName
+            )
+        ) {
+            const semanticName =
+                LEGACY_TO_CANONICAL_SETTING_MAP[canonicalName];
+
+            return {
+                key: `${SETTING_PREFIX}${semanticName}`,
+                legacyKey: canonicalName
+            };
+        }
+
+        if (
+            Object.prototype.hasOwnProperty.call(
+                LEGACY_SETTING_MAP,
+                canonicalName
+            )
+        ) {
+            return {
+                key: `${SETTING_PREFIX}${canonicalName}`,
+                legacyKey: LEGACY_SETTING_MAP[canonicalName]
+            };
+        }
+
+        if (canonicalName.startsWith(SORT_DIRECTION_SETTING_PREFIX)) {
+            const mode = canonicalName.slice(
+                SORT_DIRECTION_SETTING_PREFIX.length
+            );
+
+            return {
+                key: `${SETTING_PREFIX}${SORT_DIRECTION_SETTING_PREFIX}${mode}`,
+                legacyKey: `${LEGACY_SORT_DIRECTION_PREFIX}${mode}`
+            };
+        }
+
+        if (canonicalName.startsWith(LEGACY_SORT_DIRECTION_PREFIX)) {
+            const mode = canonicalName.slice(
+                LEGACY_SORT_DIRECTION_PREFIX.length
+            );
+
+            return {
+                key: `${SETTING_PREFIX}${SORT_DIRECTION_SETTING_PREFIX}${mode}`,
+                legacyKey: canonicalName
+            };
+        }
+
+        if (canonicalName.startsWith(LEGACY_PREFIX)) {
+            const semanticName = canonicalName.slice(LEGACY_PREFIX.length);
+
+            return {
+                key: `${SETTING_PREFIX}${semanticName}`,
+                legacyKey: canonicalName
+            };
+        }
+
+        return {
+            key: `${SETTING_PREFIX}${canonicalName}`,
+            legacyKey: `${LEGACY_PREFIX}${canonicalName}`
+        };
+    }
+
+    function sanitizeHistoryEntries(entries) {
+        return entries.filter(entry =>
+            entry &&
+            typeof entry === "object" &&
+            Number.isFinite(entry.score) &&
+            typeof entry.date === "string"
+        );
+    }
+
     function parseHistory(raw) {
-        if (!raw) {
-            return [];
+        if (raw === null) {
+            return { hasData: false, history: [] };
         }
 
         try {
             const history = JSON.parse(raw);
 
             if (!Array.isArray(history)) {
-                return [];
+                return { hasData: false, history: [] };
             }
 
-            return history.filter(entry =>
-                entry &&
-                typeof entry === "object" &&
-                Number.isFinite(entry.score) &&
-                typeof entry.date === "string"
-            );
+            return {
+                hasData: true,
+                history: sanitizeHistoryEntries(history)
+            };
         } catch (error) {
             console.warn(
                 "Honeycat Arcade：無法解析遊戲歷史紀錄。",
                 error
             );
 
-            return [];
+            return { hasData: false, history: [] };
         }
     }
 
+    function parseGameData(rawData, gameId) {
+        if (rawData === null) {
+            return null;
+        }
+
+        try {
+            const data = JSON.parse(rawData);
+
+            if (
+                data &&
+                typeof data === "object" &&
+                Number.isFinite(data.bestScore) &&
+                Array.isArray(data.history)
+            ) {
+                return {
+                    bestScore: data.bestScore,
+                    history: sanitizeHistoryEntries(data.history)
+                };
+            }
+
+            console.warn(
+                `Honeycat Arcade：${gameId} 的遊戲資料格式無效，改讀取舊紀錄。`
+            );
+        } catch (error) {
+            console.warn(
+                `Honeycat Arcade：無法解析 ${gameId} 的遊戲資料，改讀取舊紀錄。`,
+                error
+            );
+        }
+
+        return null;
+    }
+
     function readLegacyGameData(gameId) {
-        const rawBest = getRawValue(`${BEST_PREFIX}${gameId}`);
+        const rawBest = getRawValue(`${LEGACY_BEST_PREFIX}${gameId}`);
         const parsedBest = Number(rawBest);
-        const bestScore =
-            rawBest !== null && Number.isFinite(parsedBest)
-                ? parsedBest
-                : 0;
+        const hasValidBest =
+            rawBest !== null &&
+            rawBest.trim() !== "" &&
+            Number.isFinite(parsedBest);
+        const bestScore = hasValidBest ? parsedBest : 0;
+
+        const {
+            hasData: hasValidHistory,
+            history
+        } = parseHistory(
+            getRawValue(`${LEGACY_HISTORY_PREFIX}${gameId}`)
+        );
 
         return {
-            bestScore,
-            history: parseHistory(
-                getRawValue(`${HISTORY_PREFIX}${gameId}`)
-            )
+            hasData: hasValidBest || hasValidHistory,
+            data: {
+                bestScore,
+                history
+            }
         };
     }
 
     function readGameData(gameId) {
-        const rawData = getRawValue(`${DATA_PREFIX}${gameId}`);
+        const statsKey = getGameStatsKey(gameId);
+        const currentData = parseGameData(
+            getRawValue(statsKey),
+            gameId
+        );
 
-        if (rawData !== null) {
-            try {
-                const data = JSON.parse(rawData);
-
-                if (
-                    data &&
-                    typeof data === "object" &&
-                    Number.isFinite(data.bestScore) &&
-                    Array.isArray(data.history)
-                ) {
-                    return {
-                        bestScore: data.bestScore,
-                        history: data.history.filter(entry =>
-                            entry &&
-                            typeof entry === "object" &&
-                            Number.isFinite(entry.score) &&
-                            typeof entry.date === "string"
-                        )
-                    };
-                }
-
-                console.warn(
-                    `Honeycat Arcade：${gameId} 的遊戲資料格式無效，改讀取舊紀錄。`
-                );
-            } catch (error) {
-                console.warn(
-                    `Honeycat Arcade：無法解析 ${gameId} 的遊戲資料，改讀取舊紀錄。`,
-                    error
-                );
-            }
+        if (currentData !== null) {
+            return currentData;
         }
 
-        return readLegacyGameData(gameId);
+        const legacyData = parseGameData(
+            getRawValue(`${LEGACY_DATA_PREFIX}${gameId}`),
+            gameId
+        );
+
+        if (legacyData !== null) {
+            setRawValue(statsKey, JSON.stringify(legacyData));
+            return legacyData;
+        }
+
+        const legacySplitData = readLegacyGameData(gameId);
+
+        if (legacySplitData.hasData) {
+            setRawValue(statsKey, JSON.stringify(legacySplitData.data));
+        }
+
+        return legacySplitData.data;
+    }
+
+    function parseLastPlayed(raw) {
+        if (raw === null || raw.trim() === "") {
+            return null;
+        }
+
+        const timestamp = Number(raw);
+
+        if (!Number.isFinite(timestamp) || timestamp <= 0) {
+            return null;
+        }
+
+        return timestamp;
     }
 
     /**
@@ -211,7 +371,7 @@ window.MiniArcadeStorage = (() => {
         const limitedHistory = history.slice(0, MAX_HISTORY);
         const bestScore = Math.max(oldBest, numericScore);
         const persisted = setRawValue(
-            `${DATA_PREFIX}${gameId}`,
+            getGameStatsKey(gameId),
             JSON.stringify({
                 bestScore,
                 history: limitedHistory
@@ -234,25 +394,56 @@ window.MiniArcadeStorage = (() => {
     }
 
     function getLastPlayed(gameId) {
-        const timestamp = Number(
-            getRawValue(`${LAST_PLAYED_PREFIX}${gameId}`)
+        const lastPlayedKey = getGameLastPlayedKey(gameId);
+        const currentTimestamp = parseLastPlayed(
+            getRawValue(lastPlayedKey)
         );
 
-        return Number.isFinite(timestamp) ? timestamp : 0;
+        if (currentTimestamp !== null) {
+            return currentTimestamp;
+        }
+
+        const legacyTimestamp = parseLastPlayed(
+            getRawValue(`${LEGACY_LAST_PLAYED_PREFIX}${gameId}`)
+        );
+
+        if (legacyTimestamp !== null) {
+            setRawValue(lastPlayedKey, String(legacyTimestamp));
+            return legacyTimestamp;
+        }
+
+        return 0;
     }
 
     function recordGamePlayed(gameId) {
         return setRawValue(
-            `${LAST_PLAYED_PREFIX}${gameId}`,
+            getGameLastPlayedKey(gameId),
             String(Date.now())
         );
     }
 
-    function getSetting(key) {
-        return getRawValue(key);
+    function getSetting(name) {
+        const { key, legacyKey } = resolveSettingKeys(name);
+        const currentValue = getRawValue(key);
+
+        if (currentValue !== null) {
+            return currentValue;
+        }
+
+        if (legacyKey && legacyKey !== key) {
+            const legacyValue = getRawValue(legacyKey);
+
+            if (legacyValue !== null) {
+                setRawValue(key, legacyValue);
+                return legacyValue;
+            }
+        }
+
+        return null;
     }
 
-    function setSetting(key, value) {
+    function setSetting(name, value) {
+        const { key } = resolveSettingKeys(name);
         return setRawValue(key, String(value));
     }
 
@@ -263,10 +454,12 @@ window.MiniArcadeStorage = (() => {
      * 之後製作「重置紀錄」功能時可以直接使用。
      */
     function clearGameData(gameId) {
-        removeRawValue(`${BEST_PREFIX}${gameId}`);
-        removeRawValue(`${HISTORY_PREFIX}${gameId}`);
-        removeRawValue(`${DATA_PREFIX}${gameId}`);
-        removeRawValue(`${LAST_PLAYED_PREFIX}${gameId}`);
+        removeRawValue(getGameStatsKey(gameId));
+        removeRawValue(getGameLastPlayedKey(gameId));
+        removeRawValue(`${LEGACY_BEST_PREFIX}${gameId}`);
+        removeRawValue(`${LEGACY_HISTORY_PREFIX}${gameId}`);
+        removeRawValue(`${LEGACY_DATA_PREFIX}${gameId}`);
+        removeRawValue(`${LEGACY_LAST_PLAYED_PREFIX}${gameId}`);
     }
 
     /**
@@ -279,15 +472,7 @@ window.MiniArcadeStorage = (() => {
             for (let i = 0; i < localStorage.length; i++) {
                 const key = localStorage.key(i);
 
-                if (
-                    key &&
-                    (
-                        key.startsWith(BEST_PREFIX) ||
-                        key.startsWith(HISTORY_PREFIX) ||
-                        key.startsWith(DATA_PREFIX) ||
-                        key.startsWith(LAST_PLAYED_PREFIX)
-                    )
-                ) {
+                if (isManagedStorageKey(key)) {
                     keysToRemove.add(key);
                 }
             }
@@ -296,12 +481,7 @@ window.MiniArcadeStorage = (() => {
         }
 
         volatileStorage.forEach((value, key) => {
-            if (
-                key.startsWith(BEST_PREFIX) ||
-                key.startsWith(HISTORY_PREFIX) ||
-                key.startsWith(DATA_PREFIX) ||
-                key.startsWith(LAST_PLAYED_PREFIX)
-            ) {
+            if (isManagedStorageKey(key)) {
                 keysToRemove.add(key);
             }
         });
