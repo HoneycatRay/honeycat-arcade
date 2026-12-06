@@ -1,5 +1,5 @@
 /**
- * Mini Arcade
+ * Honeycat Arcade
  * Storage Manager
  *
  * 負責：
@@ -31,7 +31,7 @@ window.MiniArcadeStorage = (() => {
         hasWarnedStorageUnavailable = true;
 
         console.warn(
-            "Mini Arcade：瀏覽器儲存空間無法使用，資料只會保留在目前工作階段。",
+            "Honeycat Arcade：瀏覽器儲存空間無法使用，資料只會保留在目前工作階段。",
             error
         );
     }
@@ -95,7 +95,7 @@ window.MiniArcadeStorage = (() => {
             );
         } catch (error) {
             console.warn(
-                "Mini Arcade：無法解析遊戲歷史紀錄。",
+                "Honeycat Arcade：無法解析遊戲歷史紀錄。",
                 error
             );
 
@@ -144,11 +144,11 @@ window.MiniArcadeStorage = (() => {
                 }
 
                 console.warn(
-                    `Mini Arcade：${gameId} 的遊戲資料格式無效，改讀取舊紀錄。`
+                    `Honeycat Arcade：${gameId} 的遊戲資料格式無效，改讀取舊紀錄。`
                 );
             } catch (error) {
                 console.warn(
-                    `Mini Arcade：無法解析 ${gameId} 的遊戲資料，改讀取舊紀錄。`,
+                    `Honeycat Arcade：無法解析 ${gameId} 的遊戲資料，改讀取舊紀錄。`,
                     error
                 );
             }
@@ -184,7 +184,7 @@ window.MiniArcadeStorage = (() => {
             score < 0
         ) {
             console.warn(
-                `Mini Arcade：忽略 ${gameId} 的無效分數。`,
+                `Honeycat Arcade：忽略 ${gameId} 的無效分數。`,
                 score
             );
 
@@ -270,7 +270,7 @@ window.MiniArcadeStorage = (() => {
     }
 
     /**
-     * 清除所有 Mini Arcade 資料
+     * 清除所有 Honeycat Arcade 資料
      */
     function clearAllData() {
         const keysToRemove = new Set();

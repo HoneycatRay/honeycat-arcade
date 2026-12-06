@@ -1,5 +1,5 @@
 /**
- * Mini Arcade
+ * Honeycat Arcade
  * Service Worker
  *
  * 提供離線快取支援：

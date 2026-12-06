@@ -1,5 +1,5 @@
 /**
- * Mini Arcade
+ * Honeycat Arcade
  * Tetris Game
  */
 
@@ -204,14 +204,14 @@ window.MiniArcadeGames.tetris = {
                 }
             } catch (error) {
                 console.warn(
-                    "Mini Arcade：無法讀取俄羅斯方塊快捷鍵設定，改用預設按鍵。",
+                    "Honeycat Arcade：無法讀取俄羅斯方塊快捷鍵設定，改用預設按鍵。",
                     error
                 );
                 return copyDefaultKeyBindings();
             }
 
             console.warn(
-                "Mini Arcade：俄羅斯方塊快捷鍵設定無效，改用預設按鍵。"
+                "Honeycat Arcade：俄羅斯方塊快捷鍵設定無效，改用預設按鍵。"
             );
             return copyDefaultKeyBindings();
         }
@@ -346,7 +346,7 @@ window.MiniArcadeGames.tetris = {
 
         if (!boardContext || !nextContext) {
             throw new Error(
-                "Mini Arcade：瀏覽器無法建立 Tetris 畫布。"
+                "Honeycat Arcade：瀏覽器無法建立 Tetris 畫布。"
             );
         }
 

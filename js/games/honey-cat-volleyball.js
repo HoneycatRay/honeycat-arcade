@@ -1,5 +1,5 @@
 /**
- * Mini Arcade
+ * Honeycat Arcade
  * Honey Cat Volleyball Game
  *
  * 蜂蜜貓打排球：
@@ -149,7 +149,7 @@ window.MiniArcadeGames.honeyCatVolleyball = {
 
         if (!context) {
             throw new Error(
-                "Mini Arcade：瀏覽器無法建立蜂蜜貓打排球畫布。"
+                "Honeycat Arcade：瀏覽器無法建立蜂蜜貓打排球畫布。"
             );
         }
 

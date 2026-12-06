@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lightweight static and browser smoke tests for Mini Arcade.
+"""Lightweight static and browser smoke tests for Honeycat Arcade.
 
 Static checks rely exclusively on the Python standard library so they can run
 anywhere without extra dependencies. Pass ``--browser`` (used in CI) to also
@@ -361,7 +361,7 @@ def main() -> int:
         sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
     parser = argparse.ArgumentParser(
-        description="Run static and optional Playwright browser smoke tests for Mini Arcade."
+        description="Run static and optional Playwright browser smoke tests for Honeycat Arcade."
     )
     parser.add_argument(
         "--browser",

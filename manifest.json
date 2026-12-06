@@ -1,6 +1,6 @@
 {
-    "name": "Mini Arcade",
-    "short_name": "Mini Arcade",
+    "name": "Honeycat Arcade",
+    "short_name": "Honeycat Arcade",
     "description": "一個可以完全離線遊玩的個人小遊戲平台。",
     "start_url": "./",
     "scope": "./",

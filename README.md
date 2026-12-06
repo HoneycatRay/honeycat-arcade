@@ -1,6 +1,12 @@
-# Mini Arcade
+# Honeycat Arcade
 
-Mini Arcade 是一個純前端瀏覽器小遊戲平台，遊戲可離線遊玩，適合在 Windows 與 macOS 上直接本機執行。它由 HTML、CSS、JavaScript 組成，沒有自有後端服務，也不依賴外部 CDN 或套件管理工具。回報問題與功能建議的表單使用 Formspree，因此需要網路連線，且必須先設定表單 endpoint。
+Honeycat Arcade 是一個純前端瀏覽器小遊戲平台，遊戲可離線遊玩，適合在 Windows 與 macOS 上直接本機執行。它由 HTML、CSS、JavaScript 組成，沒有自有後端服務，也不依賴外部 CDN 或套件管理工具。回報問題與功能建議的表單使用 Formspree，因此需要網路連線，且必須先設定表單 endpoint。
+
+## 相關連結
+
+- **線上遊玩**：[https://honeycatray.github.io/honeycat-arcade/](https://honeycatray.github.io/honeycat-arcade/)
+- **作者個人網站**：[https://sites.google.com/view/honeycatray](https://sites.google.com/view/honeycatray)
+- **GitHub Repository**：[https://github.com/HoneycatRay/honeycat-arcade](https://github.com/HoneycatRay/honeycat-arcade)
 
 這個專案的設計目標是：
 
@@ -12,7 +18,7 @@ Mini Arcade 是一個純前端瀏覽器小遊戲平台，遊戲可離線遊玩�
 
 ## 專案概覽
 
-Mini Arcade 目前是一個以「遊戲平台 + 獨立遊戲模組」為核心架構的前端專案。平台負責首頁、遊戲列表、Modal、遊戲生命週期、分數顯示、儲存機制、主題切換與全螢幕處理；每個遊戲則實作自己的規則、輸入、更新與渲染。
+Honeycat Arcade 目前是一個以「遊戲平台 + 獨立遊戲模組」為核心架構的前端專案。平台負責首頁、遊戲列表、Modal、遊戲生命週期、分數顯示、儲存機制、主題切換與全螢幕處理；每個遊戲則實作自己的規則、輸入、更新與渲染。
 
 本專案不使用 ES Modules，也不需要打包工具；只要開啟本機 HTTP Server 即可直接瀏覽器執行。
 
@@ -51,7 +57,7 @@ Mini Arcade 目前是一個以「遊戲平台 + 獨立遊戲模組」為核心�
 ## 專案架構
 
 ```text
-Mini-Arcade/
+honeycat-arcade/
 ├── index.html
 ├── suggestion.html
 ├── manifest.json
@@ -178,9 +184,19 @@ return {
 - 最高分
 - 遊戲歷史紀錄
 - 最後遊玩時間
-- 設定項目（主題、排序設定等）
+- 設定項目（主題、排序設定、音效與各遊戲偏好設定等）
 
 這樣做的目的是讓所有遊戲共用一套資料存取機制，避免每個遊戲各自寫一套 storage 邏輯。
+
+#### 版本化儲存鍵規範與相容遷移
+
+為確保未來資料結構演進清楚可維護，平台採用版本化儲存鍵命名規範 `hc-arcade:v1:<scope>:<name>`：
+
+- `hc-arcade:v1:game:<gameId>:stats`：遊戲最高分與歷史紀錄等統計資料
+- `hc-arcade:v1:game:<gameId>:lastPlayed`：遊戲最後遊玩時間戳記
+- `hc-arcade:v1:setting:<name>`：平台與各遊戲的偏好設定（例如主題、音效、排序或遊戲難度）
+
+同時遵守「向下相容舊版 `miniArcade_*` 自動遷移」原則：儲存層保留對既有 `miniArcade_*` 儲存鍵（如 `miniArcade_data_*`、`miniArcade_best_*`、`miniArcade_history_*`、`miniArcade_lastPlayed_*` 與舊版設定鍵）的相容讀取與自動遷移，確保既有玩家紀錄與設定在版本演進後不會遺失。所有遊戲與平台模組均應統一透過 `window.MiniArcadeStorage` 存取資料，不直接讀寫 `localStorage`。
 
 ### 4. CSS 分層
 
@@ -221,6 +237,13 @@ const joystick = window.MiniArcadeVirtualJoystick.create({
   - `joystick.reset()`：立即釋放追蹤、將搖桿視覺回正並輸出歸零狀態
   - `joystick.destroy()`：於遊戲關閉或重新啟動時重置、移除所有事件監聽器並卸載 DOM 節點
 
+### 6. 對外品牌名與底層相容介面解耦
+
+本專案遵循「對外品牌名與底層相容介面解耦」原則：
+
+- **對外品牌與文件**：頁面標題、頁首名稱、PWA Manifest（`manifest.json`）、文件與主控台訊息前綴統一使用 `Honeycat Arcade`。
+- **底層相容介面與舊版鍵名**：既有全域物件（`window.MiniArcadeGames`、`window.MiniArcadeStorage`、`window.MiniArcadeAudio`、`window.MiniArcadeVirtualJoystick`、`window.MiniArcadeUtils`）與舊版遷移儲存鍵（`miniArcade_*`）維持既有相容命名，不因品牌更名而任意修改，避免破壞既有遊戲模組或玩家紀錄。
+
 ## 啟動方法
 
 ### 方法 1：本機 HTTP Server
@@ -228,7 +251,7 @@ const joystick = window.MiniArcadeVirtualJoystick.create({
 建議在本地端使用 Python 啟動 HTTP Server：
 
 ```bash
-cd Mini-Arcade
+cd honeycat-arcade
 python -m http.server 8000
 ```
 
@@ -264,7 +287,7 @@ http://localhost:8000
 
 ## 執行環境要求
 
-Mini Arcade 是純前端專案，幾乎不需要額外依賴：
+Honeycat Arcade 是純前端專案，幾乎不需要額外依賴：
 
 - 瀏覽器：Chrome / Edge / Safari / Firefox 皆可
 - 作業系統：Windows、macOS、Linux（本機開發）
@@ -314,7 +337,7 @@ Mini Arcade 是純前端專案，幾乎不需要額外依賴：
 
 ### localStorage 儲存內容
 
-`js/storage.js` 提供統一 API：
+`js/storage.js`（掛載為 `window.MiniArcadeStorage`）提供統一 API：
 
 - `getBestScore(gameId)`
 - `saveScore(gameId, score)`
@@ -326,7 +349,7 @@ Mini Arcade 是純前端專案，幾乎不需要額外依賴：
 - `clearGameData(gameId)`
 - `clearAllData()`
 
-這使得各遊戲能透過同一套儲存邏輯管理歷史紀錄與分數，不需要自行撰寫不同資料格式。
+儲存鍵規範採 `hc-arcade:v1:<scope>:<name>` 版本化格式（如 `hc-arcade:v1:game:<gameId>:stats`、`hc-arcade:v1:game:<gameId>:lastPlayed`、`hc-arcade:v1:setting:<name>`），並相容既有 `miniArcade_*` 儲存鍵自動遷移，讓各遊戲能透過同一套儲存邏輯管理歷史紀錄與分數，不需要自行撰寫不同資料格式。
 
 ## 目前遊戲簡介
 
@@ -528,7 +551,7 @@ window.MiniArcadeGames = window.MiniArcadeGames || {};
 
 ## 結語
 
-Mini Arcade 是一個用來實驗「純前端離線遊戲平台」設計的輕量專案。它結合了簡潔的 UI、模組化架構與可維護的遊戲邏輯，讓遊戲開發與擴充���加容易。
+Honeycat Arcade 是一個用來實驗「純前端離線遊戲平台」設計的輕量專案。它結合了簡潔的 UI、模組化架構與可維護的遊戲邏輯，讓遊戲開發與擴充���加容易。
 
 如果你想要快速建立一個可本機運作的小型遊戲集合，這個專案是一個很好的起點。
 
@@ -536,7 +559,7 @@ Mini Arcade 是一個用來實驗「純前端離線遊戲平台」設計的輕�
 
 ---
 
-Mini Arcade
+Honeycat Arcade
 Offline browser game collection
 
 Built with HTML, CSS, and JavaScript.
