@@ -1747,15 +1747,15 @@ window.MiniArcadeUtils = (() => {
                 Number.isFinite(sourceOptions.stiffness) &&
                 sourceOptions.stiffness > 0
             ) {
-                config.stiffness = sourceOptions.stiffness;
+                config.stiffness = Math.min(sourceOptions.stiffness, 2000);
             }
 
             if (
                 typeof sourceOptions.damping === "number" &&
                 Number.isFinite(sourceOptions.damping) &&
-                sourceOptions.damping >= 0
+                sourceOptions.damping > 0
             ) {
-                config.damping = sourceOptions.damping;
+                config.damping = Math.min(sourceOptions.damping, 200);
             }
 
             if (
@@ -2173,8 +2173,8 @@ window.MiniArcadeUtils = (() => {
                     anchorY = nextAnchor.y;
                     baseX = nextAnchor.x;
                     baseY = nextAnchor.y;
-                    originX += (desiredAnchor.x - originX) * followAlpha;
-                    originY += (desiredAnchor.y - originY) * followAlpha;
+                    originX += nextAnchor.x - prevAnchorX;
+                    originY += nextAnchor.y - prevAnchorY;
 
                     knobX -= nextAnchor.x - prevAnchorX;
                     knobY -= nextAnchor.y - prevAnchorY;
@@ -2476,7 +2476,12 @@ window.MiniArcadeUtils = (() => {
             if (target === container) {
                 return false;
             }
-            const ignored = target.closest(config.ignoreSelector);
+            let ignored = null;
+            try {
+                ignored = target.closest(config.ignoreSelector);
+            } catch (error) {
+                return false;
+            }
             return Boolean(ignored && container.contains(ignored));
         }
 
@@ -2834,7 +2839,7 @@ window.MiniArcadeUtils = (() => {
         }
 
         function handleContextMenu(event) {
-            if (shouldIgnoreTarget(event.target)) {
+            if (destroyed || !enabled || shouldIgnoreTarget(event.target)) {
                 return;
             }
             event.preventDefault();
