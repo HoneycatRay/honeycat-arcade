@@ -30,6 +30,7 @@
     >
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg">
+    <link rel="apple-touch-icon" href="assets/icons/logo-app-icon.svg">
 
     <link rel="stylesheet" href="css/main.css">
     <link rel="stylesheet" href="css/virtual-joystick.css">
@@ -56,73 +57,22 @@
 
         <div class="brand">
             <div class="brand-icon" aria-hidden="true">
-                <svg
-                    class="brand-icon-svg"
-                    viewBox="0 0 64 64"
-                    role="img"
+                <img
+                    class="brand-icon-img brand-icon-img--light"
+                    src="assets/icons/logo-icon-light.svg"
+                    width="56"
+                    height="56"
+                    alt=""
+                    decoding="async"
                 >
-                    <defs>
-                        <linearGradient
-                            id="brand-icon-gradient"
-                            x1="12"
-                            y1="8"
-                            x2="54"
-                            y2="58"
-                            gradientUnits="userSpaceOnUse"
-                        >
-                            <stop class="brand-icon-gradient-start" offset="0" />
-                            <stop class="brand-icon-gradient-end" offset="1" />
-                        </linearGradient>
-                        <filter
-                            id="brand-icon-shadow"
-                            x="-20%"
-                            y="-20%"
-                            width="140%"
-                            height="150%"
-                        >
-                            <feDropShadow
-                                dx="0"
-                                dy="2"
-                                stdDeviation="2"
-                                flood-color="#000"
-                                flood-opacity=".16"
-                            />
-                        </filter>
-                    </defs>
-                    <path
-                        d="M20 5h24c8.284 0 15 6.716 15 15v24c0 8.284-6.716 15-15 15H20C11.716 59 5 52.284 5 44V20C5 11.716 11.716 5 20 5Z"
-                        class="brand-icon-background"
-                        filter="url(#brand-icon-shadow)"
-                    />
-                    <path
-                        d="M17 35.2 32 27.8l15 7.4v7.5L32 50l-15-7.3Z"
-                        fill="url(#brand-icon-gradient)"
-                        stroke="var(--brand-icon-platform-outline)"
-                        stroke-width="1"
-                    />
-                    <path
-                        d="m17 35.2 15 7.4v7.4l-15-7.3Z"
-                        fill="var(--brand-icon-platform-highlight)"
-                    />
-                    <path
-                        d="M29.4 25.4h5.2v16.9h-5.2z"
-                        fill="var(--brand-icon-control)"
-                    />
-                    <circle
-                        cx="32"
-                        cy="22"
-                        r="6.3"
-                        fill="var(--brand-icon-control)"
-                        stroke="var(--brand-icon-control-highlight)"
-                        stroke-width="1"
-                    />
-                    <circle
-                        cx="22.5"
-                        cy="38.8"
-                        r="2.3"
-                        fill="var(--brand-icon-control)"
-                    />
-                </svg>
+                <img
+                    class="brand-icon-img brand-icon-img--dark"
+                    src="assets/icons/logo-icon-dark.svg"
+                    width="56"
+                    height="56"
+                    alt=""
+                    decoding="async"
+                >
             </div>
 
             <div>

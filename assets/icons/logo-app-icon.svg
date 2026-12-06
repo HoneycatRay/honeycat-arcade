@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Honeycat Arcade App Icon">
+  <defs>
+    <linearGradient id="hc-app-bg" x1="0.15" y1="0" x2="0.85" y2="1">
+      <stop offset="0%" stop-color="#26262B"/>
+      <stop offset="100%" stop-color="#111114"/>
+    </linearGradient>
+    <radialGradient id="hc-app-glow" cx="50%" cy="46%" r="48%">
+      <stop offset="0%" stop-color="#FEC54B" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#FEC54B" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="hc-app-honey" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#FFE07D"/>
+      <stop offset="50%" stop-color="#FEC54B"/>
+      <stop offset="100%" stop-color="#F08C19"/>
+    </linearGradient>
+    <linearGradient id="hc-app-drip" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFF2B8"/>
+      <stop offset="100%" stop-color="#FEC54B"/>
+    </linearGradient>
+    <clipPath id="hc-app-clip">
+      <rect x="0" y="0" width="512" height="512" rx="114"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#hc-app-clip)">
+    <rect x="0" y="0" width="512" height="512" fill="url(#hc-app-bg)"/>
+    <g fill="none" stroke="#FEC54B" stroke-width="2" opacity="0.07">
+      <polygon points="104,64 148,90 148,140 104,166 60,140 60,90"/>
+      <polygon points="408,64 452,90 452,140 408,166 364,140 364,90"/>
+      <polygon points="104,346 148,372 148,422 104,448 60,422 60,372"/>
+      <polygon points="408,346 452,372 452,422 408,448 364,422 364,372"/>
+      <polygon points="256,22 300,48 300,98 256,124 212,98 212,48"/>
+      <polygon points="256,388 300,414 300,464 256,490 212,464 212,414"/>
+    </g>
+    <rect x="0" y="0" width="512" height="512" fill="url(#hc-app-glow)"/>
+    <g transform="translate(0, 6) scale(8)">
+      <path d="M16 25.5 L14.5 14.8 C14.2 12.6 16.6 11.2 18.4 12.5 L25.8 18.2 C27.8 17.7 29.9 17.5 32 17.5 C34.1 17.5 36.2 17.7 38.2 18.2 L45.6 12.5 C47.4 11.2 49.8 12.6 49.5 14.8 L48 25.5 C49.3 27.6 50 30.1 50 33 L50 38.5 C50 45.4 44.4 51 37.5 51 L26.5 51 C19.6 51 14 45.4 14 38.5 L14 33 C14 30.1 14.7 27.6 16 25.5 Z" fill="url(#hc-app-honey)"/>
+      <path d="M17.8 22.8 L17.1 16.4 C17 15.6 17.9 15.1 18.5 15.6 L23.2 19.3 Z" fill="#B45309" opacity="0.48"/>
+      <path d="M46.2 22.8 L46.9 16.4 C47 15.6 46.1 15.1 45.5 15.6 L40.8 19.3 Z" fill="#B45309" opacity="0.48"/>
+      <rect x="18.5" y="27.5" width="27" height="15.5" rx="6.5" fill="#121214"/>
+      <rect x="18.5" y="27.5" width="27" height="15.5" rx="6.5" fill="none" stroke="#3A280A" stroke-width="0.45"/>
+      <path d="M26.8 27.4 L37.2 27.4 C35.9 27.4 35.1 28.1 34.7 29.3 C34.2 30.8 32.1 31.3 31.1 29.9 C30.5 29 29.6 28.8 29 29.6 C28.4 30.4 27.2 30.1 27.1 29.1 C27 28.1 26.8 27.4 26.8 27.4 Z" fill="url(#hc-app-drip)"/>
+      <rect x="23" y="34.1" width="7.2" height="2.4" rx="1.2" fill="#FFF2B8"/>
+      <rect x="25.4" y="31.7" width="2.4" height="7.2" rx="1.2" fill="#FFF2B8"/>
+      <circle cx="37.2" cy="36.8" r="1.9" fill="#FF9270"/>
+      <circle cx="40.8" cy="33.6" r="1.9" fill="#FFF2B8"/>
+      <polygon points="32,44.8 33.9,45.9 33.9,47.8 32,48.9 30.1,47.8 30.1,45.9" fill="#92400E"/>
+    </g>
+    <rect x="4" y="4" width="504" height="504" rx="110" fill="none" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="4"/>
+  </g>
+</svg>
