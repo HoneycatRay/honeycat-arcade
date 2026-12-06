@@ -1376,7 +1376,7 @@
 
         const register = () => {
             navigator.serviceWorker
-                .register("./sw.js")
+                .register("./sw.js", { updateViaCache: "none" })
                 .catch(error => {
                     console.warn(
                         "Mini Arcade：無法註冊 Service Worker。",

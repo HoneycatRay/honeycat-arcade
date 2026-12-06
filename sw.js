@@ -3,13 +3,13 @@
  * Service Worker
  *
  * 提供離線快取支援：
- * - install：預快取核心靜態資源與所有遊戲 CSS / JS
+ * - install：以最新網路內容預快取核心靜態資源與所有遊戲 CSS / JS
  * - activate：清除舊版快取並立即接管頁面
- * - fetch：僅攔截同源 GET 請求，略過外部網域（如 Google Tag Manager）
+ * - fetch：同源 GET 請求採網路優先（驗證最新版並更新快取），離線時回退快取；略過外部網域（如 Google Tag Manager）
  */
 
 const CACHE_PREFIX = "mini-arcade-";
-const CACHE_NAME = `${CACHE_PREFIX}v5`;
+const CACHE_NAME = `${CACHE_PREFIX}v6`;
 
 const PRECACHE_ASSETS = [
     "./",
@@ -48,7 +48,26 @@ function isCacheableResponse(response) {
     return (
         Boolean(response) &&
         response.ok &&
-        response.type === "basic"
+        response.type === "basic" &&
+        !response.redirected
+    );
+}
+
+async function precacheAssets(cache) {
+    await Promise.all(
+        PRECACHE_ASSETS.map(async asset => {
+            const response = await fetch(
+                new Request(asset, { cache: "reload" })
+            );
+
+            if (!response.ok) {
+                throw new Error(
+                    `Failed to precache ${asset}: HTTP ${response.status}`
+                );
+            }
+
+            await cache.put(asset, response);
+        })
     );
 }
 
@@ -56,7 +75,7 @@ self.addEventListener("install", event => {
     event.waitUntil(
         caches
             .open(CACHE_NAME)
-            .then(cache => cache.addAll(PRECACHE_ASSETS))
+            .then(precacheAssets)
             .then(() => self.skipWaiting())
     );
 });
@@ -80,6 +99,58 @@ self.addEventListener("activate", event => {
     );
 });
 
+async function networkFirst(request, { fallbackToIndex = false } = {}) {
+    const cache = await caches.open(CACHE_NAME);
+
+    try {
+        const networkResponse = await fetch(request.url, {
+            cache: "no-cache",
+            credentials: "same-origin"
+        });
+
+        if (fallbackToIndex && networkResponse.redirected) {
+            return Response.redirect(networkResponse.url, 302);
+        }
+
+        if (isCacheableResponse(networkResponse)) {
+            try {
+                await cache.put(request, networkResponse.clone());
+            } catch {
+                // 忽略快取寫入失敗，仍回傳最新網路回應
+            }
+
+            return networkResponse;
+        }
+
+        const cachedResponse = await cache.match(request);
+
+        if (cachedResponse) {
+            return cachedResponse;
+        }
+
+        return networkResponse;
+    } catch {
+        const cachedResponse = await cache.match(request);
+
+        if (cachedResponse) {
+            return cachedResponse;
+        }
+
+        if (fallbackToIndex) {
+            const fallbackResponse = await cache.match("./index.html");
+
+            if (fallbackResponse) {
+                return fallbackResponse;
+            }
+        }
+
+        return new Response("Offline", {
+            status: 503,
+            statusText: "Service Unavailable"
+        });
+    }
+}
+
 self.addEventListener("fetch", event => {
     const { request } = event;
 
@@ -93,79 +164,9 @@ self.addEventListener("fetch", event => {
         return;
     }
 
-    if (request.mode === "navigate") {
-        event.respondWith(
-            fetch(request)
-                .then(async networkResponse => {
-                    if (isCacheableResponse(networkResponse)) {
-                        try {
-                            const cache = await caches.open(CACHE_NAME);
-                            await cache.put(request, networkResponse.clone());
-                        } catch {
-                            // 忽略快取寫入失敗，仍回傳網路回應
-                        }
-                    }
-
-                    return networkResponse;
-                })
-                .catch(async () => {
-                    const cache = await caches.open(CACHE_NAME);
-                    const cachedResponse = await cache.match(request);
-
-                    if (cachedResponse) {
-                        return cachedResponse;
-                    }
-
-                    const fallbackResponse = await cache.match("./index.html");
-
-                    if (fallbackResponse) {
-                        return fallbackResponse;
-                    }
-
-                    return new Response("Offline", {
-                        status: 503,
-                        statusText: "Service Unavailable"
-                    });
-                })
-        );
-        return;
-    }
-
-    const networkUpdate = caches.open(CACHE_NAME).then(cache =>
-        fetch(request)
-            .then(networkResponse => {
-                if (isCacheableResponse(networkResponse)) {
-                    return cache
-                        .put(request, networkResponse.clone())
-                        .catch(() => {})
-                        .then(() => networkResponse);
-                }
-
-                return networkResponse;
-            })
-            .catch(() => null)
-    );
-
-    event.waitUntil(networkUpdate);
-
     event.respondWith(
-        caches.open(CACHE_NAME).then(async cache => {
-            const cachedResponse = await cache.match(request);
-
-            if (cachedResponse) {
-                return cachedResponse;
-            }
-
-            const networkResponse = await networkUpdate;
-
-            if (networkResponse) {
-                return networkResponse;
-            }
-
-            return new Response("Offline", {
-                status: 503,
-                statusText: "Service Unavailable"
-            });
+        networkFirst(request, {
+            fallbackToIndex: request.mode === "navigate"
         })
     );
 });
