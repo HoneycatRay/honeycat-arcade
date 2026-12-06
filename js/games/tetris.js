@@ -1275,6 +1275,7 @@ window.MiniArcadeGames.tetris = {
                 difficultySetting,
                 difficulty
             );
+            difficultySelect.blur();
             resetForDifficulty();
         }
 

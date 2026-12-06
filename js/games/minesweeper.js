@@ -756,6 +756,7 @@ window.MiniArcadeGames.minesweeper = {
                 difficultySetting,
                 difficulty
             );
+            difficultySelect.blur();
             resetForDifficulty();
         }
 

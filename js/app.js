@@ -262,7 +262,10 @@
                 updateSortDirectionButton();
                 renderGameLibrary();
                 closeSortMenu();
-                gameSortButton.focus();
+
+                if (event.detail === 0) {
+                    gameSortButton.focus();
+                }
             }
         );
 
@@ -557,6 +560,10 @@
             "modal-open"
         );
 
+        if (document.activeElement instanceof HTMLElement) {
+            document.activeElement.blur();
+        }
+
         currentGameInstance =
             game.launch(
                 gameContainer,
@@ -749,6 +756,10 @@
         instructionsButton.classList.remove(
             "needs-attention"
         );
+
+        if (document.activeElement === dismissGameStatusButton) {
+            dismissGameStatusButton.blur();
+        }
     }
 
     function handleUnhandledGameKey(event) {
@@ -853,6 +864,10 @@
             currentGameInstance.togglePause();
             playAudioEffect("playPause");
         }
+
+        if (document.activeElement === pauseButton) {
+            pauseButton.blur();
+        }
     }
 
     /* =========================================
@@ -909,6 +924,10 @@
         instructionsModal.classList.remove(
             "is-open"
         );
+
+        if (document.activeElement instanceof HTMLElement) {
+            document.activeElement.blur();
+        }
 
         const shouldResume = pausedByInstructions;
         pausedByInstructions = false;
@@ -1193,6 +1212,8 @@
                 if (gameWindow) {
                     toggleFullscreen(gameWindow);
                 }
+
+                gameFullscreenButton.blur();
             }
         );
 
@@ -1277,6 +1298,106 @@
                 }
             }
         );
+
+        /* 指標點擊按鈕後自動移除焦點，避免後續按鍵亮起焦點框或按空白鍵誤觸 */
+
+        function shouldPreserveButtonFocus(button) {
+            if (!(button instanceof HTMLButtonElement)) {
+                return false;
+            }
+
+            if (button.classList.contains("minesweeper-cell")) {
+                return true;
+            }
+
+            if (
+                button.classList.contains("sort-menu-option") &&
+                gameSortMenu &&
+                !gameSortMenu.hidden
+            ) {
+                return true;
+            }
+
+            return false;
+        }
+
+        let lastPointerDownButton = null;
+
+        document.addEventListener(
+            "pointerdown",
+            event => {
+                lastPointerDownButton =
+                    event.target instanceof Element
+                        ? event.target.closest("button")
+                        : null;
+            },
+            true
+        );
+
+        document.addEventListener(
+            "keydown",
+            () => {
+                lastPointerDownButton = null;
+            },
+            true
+        );
+
+        document.addEventListener(
+            "click",
+            event => {
+                const clickedButton =
+                    event.target instanceof Element
+                        ? event.target.closest("button")
+                        : null;
+                const isPointerClick =
+                    event.detail > 0 ||
+                    (
+                        clickedButton !== null &&
+                        clickedButton === lastPointerDownButton
+                    );
+
+                lastPointerDownButton = null;
+
+                if (!isPointerClick) {
+                    return;
+                }
+
+                if (
+                    clickedButton instanceof HTMLButtonElement &&
+                    !shouldPreserveButtonFocus(clickedButton)
+                ) {
+                    clickedButton.blur();
+                }
+
+                if (
+                    document.activeElement instanceof HTMLButtonElement &&
+                    !shouldPreserveButtonFocus(document.activeElement)
+                ) {
+                    document.activeElement.blur();
+                }
+            }
+        );
+
+        function handlePointerButtonRelease() {
+            const pressedButton = lastPointerDownButton;
+
+            if (
+                pressedButton instanceof HTMLButtonElement &&
+                !shouldPreserveButtonFocus(pressedButton)
+            ) {
+                window.setTimeout(() => {
+                    if (
+                        document.activeElement === pressedButton &&
+                        !shouldPreserveButtonFocus(pressedButton)
+                    ) {
+                        pressedButton.blur();
+                    }
+                }, 0);
+            }
+        }
+
+        document.addEventListener("pointerup", handlePointerButtonRelease);
+        document.addEventListener("pointercancel", handlePointerButtonRelease);
 
         /* 說明視窗開啟時攔截遊戲鍵盤輸入 */
 
