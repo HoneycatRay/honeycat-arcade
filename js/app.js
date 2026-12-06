@@ -1304,6 +1304,11 @@
         document.addEventListener(
             "keydown",
             event => {
+                const normalizedKey =
+                    window.MiniArcadeUtils &&
+                    typeof window.MiniArcadeUtils.normalizeKeyboardKey === "function"
+                        ? window.MiniArcadeUtils.normalizeKeyboardKey(event)
+                        : event.key.toLowerCase();
                 const restartKeys =
                     currentGame
                         ? getGameOverRestartKeys(currentGame.id)
@@ -1311,7 +1316,10 @@
 
                 if (
                     currentGameIsOver &&
-                    restartKeys.includes(event.key.toLowerCase()) &&
+                    !event.ctrlKey &&
+                    !event.altKey &&
+                    !event.metaKey &&
+                    restartKeys.includes(normalizedKey) &&
                     !event.repeat &&
                     gameModal.classList.contains("is-open") &&
                     !instructionsModal.classList.contains("is-open") &&

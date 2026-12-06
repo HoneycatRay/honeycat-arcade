@@ -449,7 +449,14 @@ window.MiniArcadeGames.game2048 = {
         }
 
         function handleKeyDown(event) {
-            const key = event.key.toLowerCase();
+            if (event.ctrlKey || event.altKey || event.metaKey) {
+                return;
+            }
+
+            const key =
+                api.utils && typeof api.utils.normalizeKeyboardKey === "function"
+                    ? api.utils.normalizeKeyboardKey(event)
+                    : event.key.toLowerCase();
             const directions = {
                 arrowup: "up",
                 w: "up",

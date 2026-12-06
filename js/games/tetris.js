@@ -473,7 +473,10 @@ window.MiniArcadeGames.tetris = {
                 return true;
             }
 
-            const key = normalizeBindingKey(event.key);
+            const key =
+                api.utils && typeof api.utils.normalizeKeyboardKey === "function"
+                    ? api.utils.normalizeKeyboardKey(event)
+                    : normalizeBindingKey(event.key);
             const isSupportedKey =
                 key === " " ||
                 key === "arrowleft" ||
@@ -1332,7 +1335,14 @@ window.MiniArcadeGames.tetris = {
                 return;
             }
 
-            const key = event.key.toLowerCase();
+            if (event.ctrlKey || event.altKey || event.metaKey) {
+                return;
+            }
+
+            const key =
+                api.utils && typeof api.utils.normalizeKeyboardKey === "function"
+                    ? api.utils.normalizeKeyboardKey(event)
+                    : event.key.toLowerCase();
 
             if (keyBindings.pause.includes(key)) {
                 event.preventDefault();

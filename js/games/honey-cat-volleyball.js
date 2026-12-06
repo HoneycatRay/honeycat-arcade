@@ -2288,8 +2288,18 @@ window.MiniArcadeGames.honeyCatVolleyball = {
            事件處理
            ========================================= */
 
+        function getNormalizedKey(event) {
+            return api.utils && typeof api.utils.normalizeKeyboardKey === "function"
+                ? api.utils.normalizeKeyboardKey(event)
+                : event.key.toLowerCase();
+        }
+
         function handleKeyDown(event) {
-            const key = event.key.toLowerCase();
+            if (event.ctrlKey || event.altKey || event.metaKey) {
+                return;
+            }
+
+            const key = getNormalizedKey(event);
 
             if (
                 event.target instanceof HTMLElement &&
@@ -2371,6 +2381,7 @@ window.MiniArcadeGames.honeyCatVolleyball = {
         }
 
         function handleKeyUp(event) {
+            pressedKeys.delete(getNormalizedKey(event));
             pressedKeys.delete(event.key.toLowerCase());
         }
 
