@@ -131,9 +131,9 @@
     let currentGameIsOver = false;
     let pausedByInstructions = false;
 
-    const SORT_MODE_SETTING = "miniArcade_gameSortMode";
-    const SORT_DIRECTION_SETTING_PREFIX =
-        "miniArcade_gameSortDirection_";
+    const THEME_SETTING = "theme";
+    const SORT_MODE_SETTING = "sortMode";
+    const SORT_DIRECTION_SETTING_PREFIX = "sortDirection:";
     const SORT_MODES = ["recent", "name", "category"];
 
     let sortMode =
@@ -932,7 +932,7 @@
 
         const savedTheme =
             MiniArcadeStorage.getSetting(
-                "miniArcade_theme"
+                THEME_SETTING
             );
 
         if (
@@ -963,7 +963,7 @@
             theme;
 
         MiniArcadeStorage.setSetting(
-            "miniArcade_theme",
+            THEME_SETTING,
             theme
         );
 
