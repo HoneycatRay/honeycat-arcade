@@ -1329,19 +1329,22 @@
             event.preventDefault();
         });
 
-        /* 指標點擊按鈕後自動移除焦點，避免後續按鍵亮起焦點框或按空白鍵誤觸 */
+        /* 指標點擊按鈕或遊戲畫布後自動移除焦點，避免後續按鍵亮起焦點框或按空白鍵誤觸 */
 
-        function shouldPreserveButtonFocus(button) {
-            if (!(button instanceof HTMLButtonElement)) {
+        function isPointerBlurTarget(element) {
+            return (
+                element instanceof HTMLButtonElement ||
+                element instanceof HTMLCanvasElement
+            );
+        }
+
+        function shouldPreservePointerFocus(element) {
+            if (!isPointerBlurTarget(element)) {
                 return false;
             }
 
-            if (button.classList.contains("minesweeper-cell")) {
-                return true;
-            }
-
             if (
-                button.classList.contains("sort-menu-option") &&
+                element.classList.contains("sort-menu-option") &&
                 gameSortMenu &&
                 !gameSortMenu.hidden
             ) {
@@ -1351,14 +1354,14 @@
             return false;
         }
 
-        let lastPointerDownButton = null;
+        let lastPointerDownTarget = null;
 
         document.addEventListener(
             "pointerdown",
             event => {
-                lastPointerDownButton =
+                lastPointerDownTarget =
                     event.target instanceof Element
-                        ? event.target.closest("button")
+                        ? event.target.closest("button, canvas")
                         : null;
             },
             true
@@ -1367,7 +1370,7 @@
         document.addEventListener(
             "keydown",
             () => {
-                lastPointerDownButton = null;
+                lastPointerDownTarget = null;
             },
             true
         );
@@ -1375,59 +1378,59 @@
         document.addEventListener(
             "click",
             event => {
-                const clickedButton =
+                const clickedTarget =
                     event.target instanceof Element
-                        ? event.target.closest("button")
+                        ? event.target.closest("button, canvas")
                         : null;
                 const isPointerClick =
                     event.detail > 0 ||
                     (
-                        clickedButton !== null &&
-                        clickedButton === lastPointerDownButton
+                        clickedTarget !== null &&
+                        clickedTarget === lastPointerDownTarget
                     );
 
-                lastPointerDownButton = null;
+                lastPointerDownTarget = null;
 
                 if (!isPointerClick) {
                     return;
                 }
 
                 if (
-                    clickedButton instanceof HTMLButtonElement &&
-                    !shouldPreserveButtonFocus(clickedButton)
+                    isPointerBlurTarget(clickedTarget) &&
+                    !shouldPreservePointerFocus(clickedTarget)
                 ) {
-                    clickedButton.blur();
+                    clickedTarget.blur();
                 }
 
                 if (
-                    document.activeElement instanceof HTMLButtonElement &&
-                    !shouldPreserveButtonFocus(document.activeElement)
+                    isPointerBlurTarget(document.activeElement) &&
+                    !shouldPreservePointerFocus(document.activeElement)
                 ) {
                     document.activeElement.blur();
                 }
             }
         );
 
-        function handlePointerButtonRelease() {
-            const pressedButton = lastPointerDownButton;
+        function handlePointerTargetRelease() {
+            const pressedTarget = lastPointerDownTarget;
 
             if (
-                pressedButton instanceof HTMLButtonElement &&
-                !shouldPreserveButtonFocus(pressedButton)
+                isPointerBlurTarget(pressedTarget) &&
+                !shouldPreservePointerFocus(pressedTarget)
             ) {
                 window.setTimeout(() => {
                     if (
-                        document.activeElement === pressedButton &&
-                        !shouldPreserveButtonFocus(pressedButton)
+                        document.activeElement === pressedTarget &&
+                        !shouldPreservePointerFocus(pressedTarget)
                     ) {
-                        pressedButton.blur();
+                        pressedTarget.blur();
                     }
                 }, 0);
             }
         }
 
-        document.addEventListener("pointerup", handlePointerButtonRelease);
-        document.addEventListener("pointercancel", handlePointerButtonRelease);
+        document.addEventListener("pointerup", handlePointerTargetRelease);
+        document.addEventListener("pointercancel", handlePointerTargetRelease);
 
         /* 說明視窗開啟時攔截遊戲鍵盤輸入 */
 

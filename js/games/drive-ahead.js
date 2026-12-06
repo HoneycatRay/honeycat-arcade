@@ -1947,7 +1947,6 @@ window.MiniArcadeGames.driveAhead = {
             }
 
             event.preventDefault();
-            canvas.focus();
 
             if (event.pointerType === "touch") {
                 wrapper.classList.add("is-touch");
