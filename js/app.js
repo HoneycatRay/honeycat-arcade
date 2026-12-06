@@ -543,9 +543,13 @@
     function initializeLibraryFiltering() {
         renderCategoryFilterBar();
 
-        if (clearGameSearchButton && gameSearchInput) {
-            clearGameSearchButton.hidden =
-                gameSearchInput.value.length === 0;
+        if (gameSearchInput) {
+            searchQuery = gameSearchInput.value;
+
+            if (clearGameSearchButton) {
+                clearGameSearchButton.hidden =
+                    gameSearchInput.value.length === 0;
+            }
         }
 
         if (gameSearchInput) {

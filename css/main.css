@@ -827,7 +827,7 @@ button {
     width: 16px;
     height: 16px;
 
-    color: var(--text-tertiary);
+    color: var(--text-secondary);
 
     pointer-events: none;
 }
@@ -874,7 +874,7 @@ button {
 
 .library-search-input::placeholder {
 
-    color: var(--text-tertiary);
+    color: var(--text-secondary);
 }
 
 .library-search-input:hover {
@@ -922,7 +922,7 @@ button {
 
     background: transparent;
 
-    color: var(--text-tertiary);
+    color: var(--text-secondary);
 
     font-size: 18px;
 
@@ -1217,7 +1217,7 @@ button {
 
     border: 1px solid transparent;
 
-    color: var(--text-tertiary);
+    color: var(--text-secondary);
 
     transition:
         transform var(--transition),
@@ -1252,11 +1252,11 @@ button {
 .game-favorite-button[aria-pressed="true"],
 .game-favorite-button.is-favorited {
 
-    color: #f59e0b;
+    color: #b45309;
 
-    background: color-mix(in srgb, #f59e0b 12%, transparent);
+    background: color-mix(in srgb, #f59e0b 14%, transparent);
 
-    border-color: color-mix(in srgb, #f59e0b 28%, transparent);
+    border-color: color-mix(in srgb, #b45309 35%, transparent);
 }
 
 [data-theme="dark"] .game-favorite-button[aria-pressed="true"],
@@ -1272,9 +1272,9 @@ button {
 .game-favorite-button[aria-pressed="true"]:hover,
 .game-favorite-button.is-favorited:hover {
 
-    background: color-mix(in srgb, #f59e0b 18%, transparent);
+    background: color-mix(in srgb, #f59e0b 20%, transparent);
 
-    color: #d97706;
+    color: #92400e;
 }
 
 [data-theme="dark"] .game-favorite-button[aria-pressed="true"]:hover,
