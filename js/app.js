@@ -99,6 +99,9 @@
     const closeGameButton =
         document.getElementById("closeGameButton");
 
+    const copyGameLinkButton =
+        document.getElementById("copyGameLinkButton");
+
     const pauseButton =
         document.getElementById("pauseButton");
 
@@ -122,11 +125,17 @@
     const invalidActionThreshold = 3;
     const invalidActionWindow = 8000;
     const instructionHintDismissDelay = 3000;
+    const copyStatusDisplayDelay = 2400;
+    const copyStatusFadeDelay = 200;
     let invalidActionCount = 0;
     let firstInvalidActionAt = 0;
     let hasShownInstructionHint = false;
     let instructionHintDismissTimer = null;
     let hasReportedValidActionForHint = false;
+    let copyStatusFadeTimer = null;
+    let copyStatusHideTimer = null;
+    let copyStatusRequestId = 0;
+    let gameStatusSource = null;
 
     let currentGameIsOver = false;
     let pausedByInstructions = false;
@@ -146,10 +155,266 @@
     let sortDirection = getSavedSortDirection(sortMode);
 
     /* =========================================
+       URL Deep Link & Embed Helpers
+       ========================================= */
+
+    function safeDecodeURIComponent(value) {
+        if (typeof value !== "string") {
+            return "";
+        }
+
+        try {
+            return decodeURIComponent(value);
+        } catch {
+            return value;
+        }
+    }
+
+    function parseParamPairs(rawString) {
+        const params = new Map();
+
+        if (typeof rawString !== "string" || !rawString) {
+            return params;
+        }
+
+        rawString
+            .split(/[&?]/)
+            .filter(Boolean)
+            .forEach(part => {
+                const eqIndex = part.indexOf("=");
+                const rawKey = eqIndex >= 0 ? part.slice(0, eqIndex) : part;
+                const rawValue = eqIndex >= 0 ? part.slice(eqIndex + 1) : "";
+                const key = safeDecodeURIComponent(rawKey);
+                const value = safeDecodeURIComponent(rawValue);
+
+                if (key) {
+                    params.set(key, value);
+                }
+            });
+
+        return params;
+    }
+
+    function parseSearchParams(search = window.location.search) {
+        if (typeof search !== "string" || !search) {
+            return new Map();
+        }
+
+        const stripped = search.startsWith("?") ? search.slice(1) : search;
+        return parseParamPairs(stripped);
+    }
+
+    function parseHashParams(hash = window.location.hash) {
+        if (typeof hash !== "string" || !hash || hash === "#") {
+            return new Map();
+        }
+
+        const stripped = hash.startsWith("#") ? hash.slice(1) : hash;
+        return parseParamPairs(stripped);
+    }
+
+    function resolveUrlState() {
+        const searchParams = parseSearchParams(window.location.search);
+        const hashParams = parseHashParams(window.location.hash);
+
+        const gameId =
+            hashParams.get("game") ||
+            searchParams.get("game") ||
+            "";
+        const embed =
+            searchParams.get("embed") === "1" ||
+            hashParams.get("embed") === "1";
+
+        return {
+            gameId,
+            embed
+        };
+    }
+
+    function findGameById(gameId) {
+        if (typeof gameId !== "string" || !gameId) {
+            return null;
+        }
+
+        return games.find(game => game && game.id === gameId) || null;
+    }
+
+    function isEmbedMode() {
+        return document.body.classList.contains("embed-mode");
+    }
+
+    function buildRelativeUrl(searchString, hashString) {
+        const pathname = window.location.pathname || "";
+        return `${pathname}${searchString}${hashString}`;
+    }
+
+    function replaceUrlSafely(nextRelativeUrl) {
+        if (typeof window.history?.replaceState !== "function") {
+            return;
+        }
+
+        const currentRelativeUrl = buildRelativeUrl(
+            window.location.search || "",
+            window.location.hash || ""
+        );
+
+        if (nextRelativeUrl === currentRelativeUrl) {
+            return;
+        }
+
+        try {
+            window.history.replaceState(null, "", nextRelativeUrl);
+        } catch {
+            // 在受限環境或部分 file:// 情境下安全忽略 history.replaceState 例外
+        }
+    }
+
+    function buildHashWithoutGame(rawHash) {
+        if (!rawHash || rawHash === "#") {
+            return "";
+        }
+
+        const stripped = rawHash.slice(1);
+        const hadLeadingQuestion = stripped.startsWith("?");
+        const body = hadLeadingQuestion ? stripped.slice(1) : stripped;
+        const parts = body.split("&").filter(Boolean);
+        const remaining = [];
+        let removedGame = false;
+
+        parts.forEach(part => {
+            const eqIndex = part.indexOf("=");
+            const rawKey = eqIndex >= 0 ? part.slice(0, eqIndex) : part;
+            const decodedKey = safeDecodeURIComponent(rawKey);
+
+            if (decodedKey === "game") {
+                removedGame = true;
+                return;
+            }
+
+            remaining.push(part);
+        });
+
+        if (!removedGame) {
+            return rawHash;
+        }
+
+        if (remaining.length === 0) {
+            return "";
+        }
+
+        return `#${hadLeadingQuestion ? "?" : ""}${remaining.join("&")}`;
+    }
+
+    function syncUrlForGame(game) {
+        if (!game || !game.id) {
+            return;
+        }
+
+        try {
+            const params = new URLSearchParams(window.location.search);
+            params.delete("game");
+
+            if (isEmbedMode() && params.get("embed") !== "1") {
+                params.set("embed", "1");
+            }
+
+            const nextQuery = params.toString();
+            const nextSearch = nextQuery ? `?${nextQuery}` : "";
+            const nextHash = `#game=${encodeURIComponent(game.id)}`;
+
+            replaceUrlSafely(buildRelativeUrl(nextSearch, nextHash));
+        } catch {
+            // 無法組合 URL 時安全忽略
+        }
+    }
+
+    function clearGameFromUrl() {
+        try {
+            const params = new URLSearchParams(window.location.search);
+            params.delete("game");
+
+            const nextQuery = params.toString();
+            const nextSearch = nextQuery ? `?${nextQuery}` : "";
+            const nextHash = buildHashWithoutGame(window.location.hash);
+
+            replaceUrlSafely(buildRelativeUrl(nextSearch, nextHash));
+        } catch {
+            // 無法組合 URL 時安全忽略
+        }
+    }
+
+    function buildGameShareUrl(gameId) {
+        const hash = `#game=${encodeURIComponent(gameId)}`;
+        const { origin, pathname, href } = window.location;
+
+        if (origin && origin !== "null") {
+            return `${origin}${pathname}${hash}`;
+        }
+
+        if (href) {
+            try {
+                const parsed = new URL(href);
+                parsed.search = "";
+                parsed.hash = hash;
+                return parsed.toString();
+            } catch {
+                const baseHref = href.split(/[?#]/)[0];
+                return `${baseHref}${hash}`;
+            }
+        }
+
+        return `${pathname || ""}${hash}`;
+    }
+
+    function handleHashChange() {
+        const hashParams = parseHashParams(window.location.hash);
+        const hashGameId = hashParams.get("game") || "";
+
+        if (hashGameId) {
+            const targetGame = findGameById(hashGameId);
+
+            if (
+                targetGame &&
+                (
+                    !currentGame ||
+                    currentGame.id !== targetGame.id ||
+                    !gameModal.classList.contains("is-open")
+                )
+            ) {
+                if (isInstructionsOpen()) {
+                    instructionsModal.classList.add("hidden");
+                    instructionsModal.classList.remove("is-open");
+                    pausedByInstructions = false;
+                }
+
+                openGame(targetGame, { fromUrl: true });
+            }
+
+            return;
+        }
+
+        const rawHash = window.location.hash;
+        const isHashEmpty = !rawHash || rawHash === "#";
+
+        if (
+            isHashEmpty &&
+            !isEmbedMode() &&
+            (currentGame || gameModal.classList.contains("is-open"))
+        ) {
+            closeGame({ fromUrl: true });
+        }
+    }
+
+    /* =========================================
        Initialize
        ========================================= */
 
     function initializeApp() {
+        const initialUrlState = resolveUrlState();
+
+        if (initialUrlState.embed) {
+            document.body.classList.add("embed-mode");
+        }
 
         initializeTheme();
 
@@ -160,6 +425,16 @@
         renderGameLibrary();
 
         initializeButtons();
+
+        window.addEventListener("hashchange", handleHashChange);
+
+        if (initialUrlState.gameId) {
+            const initialGame = findGameById(initialUrlState.gameId);
+
+            if (initialGame) {
+                openGame(initialGame, { fromUrl: true });
+            }
+        }
 
         registerServiceWorker();
     }
@@ -517,7 +792,7 @@
        Open Game
        ========================================= */
 
-    function openGame(game) {
+    function openGame(game, options = {}) {
 
         if (!game || typeof game.launch !== "function") {
             console.error(
@@ -528,7 +803,11 @@
             return;
         }
 
-        playAudioEffect("playClick");
+        const fromUrl = Boolean(options && options.fromUrl);
+
+        if (!fromUrl) {
+            playAudioEffect("playClick");
+        }
 
         /*
          * 重要：
@@ -544,7 +823,7 @@
         currentGame = game;
         currentGameIsOver = false;
         pausedByInstructions = false;
-        resetInvalidActionHint();
+        resetGameStatus();
 
         gameTitle.textContent =
             game.name;
@@ -582,6 +861,7 @@
 
         MiniArcadeStorage.recordGamePlayed(game.id);
         renderGameLibrary();
+        syncUrlForGame(game);
     }
 
     /* =========================================
@@ -607,14 +887,24 @@
        Close Game
        ========================================= */
 
-    function closeGame() {
+    function closeGame(options = {}) {
 
-        if (currentGame || gameModal.classList.contains("is-open")) {
+        const fromUrl = Boolean(options && options.fromUrl);
+
+        if (
+            !fromUrl &&
+            (currentGame || gameModal.classList.contains("is-open"))
+        ) {
             playAudioEffect("playClick");
         }
 
         destroyCurrentGame();
-        resetInvalidActionHint();
+        resetGameStatus();
+
+        if (isInstructionsOpen()) {
+            instructionsModal.classList.add("hidden");
+            instructionsModal.classList.remove("is-open");
+        }
 
         currentGame = null;
         currentGameIsOver = false;
@@ -628,6 +918,8 @@
         document.body.classList.remove(
             "modal-open"
         );
+
+        clearGameFromUrl();
 
         /*
          * 如果遊戲視窗正在全螢幕，
@@ -682,6 +974,181 @@
         return result;
     }
 
+    function clearCopyStatusTimers() {
+        if (copyStatusFadeTimer !== null) {
+            window.clearTimeout(copyStatusFadeTimer);
+            copyStatusFadeTimer = null;
+        }
+
+        if (copyStatusHideTimer !== null) {
+            window.clearTimeout(copyStatusHideTimer);
+            copyStatusHideTimer = null;
+        }
+    }
+
+    function dismissCopyStatus() {
+        clearCopyStatusTimers();
+
+        if (copyGameLinkButton) {
+            copyGameLinkButton.classList.remove("is-copied");
+        }
+
+        if (gameStatusSource === "copy") {
+            gameStatusSource = null;
+
+            if (gameStatus) {
+                gameStatus.classList.remove("is-fading");
+                gameStatusMessage.textContent = "";
+                gameStatus.hidden = true;
+            }
+
+            if (document.activeElement === dismissGameStatusButton) {
+                dismissGameStatusButton.blur();
+            }
+        }
+    }
+
+    function showCopyLinkStatus(message, isSuccess) {
+        if (!gameStatus || !gameStatusMessage) {
+            return;
+        }
+
+        clearCopyStatusTimers();
+        gameStatusSource = "copy";
+        gameStatus.classList.remove("is-fading");
+        gameStatusMessage.textContent = message;
+        gameStatus.hidden = false;
+
+        if (copyGameLinkButton) {
+            copyGameLinkButton.classList.toggle(
+                "is-copied",
+                Boolean(isSuccess)
+            );
+        }
+
+        const prefersReducedMotion =
+            typeof window.matchMedia === "function" &&
+            window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        if (prefersReducedMotion) {
+            copyStatusHideTimer = window.setTimeout(
+                dismissCopyStatus,
+                copyStatusDisplayDelay
+            );
+            return;
+        }
+
+        copyStatusFadeTimer = window.setTimeout(() => {
+            copyStatusFadeTimer = null;
+
+            if (gameStatusSource !== "copy") {
+                return;
+            }
+
+            gameStatus.classList.add("is-fading");
+            copyStatusHideTimer = window.setTimeout(
+                dismissCopyStatus,
+                copyStatusFadeDelay
+            );
+        }, copyStatusDisplayDelay);
+    }
+
+    function fallbackCopyToClipboard(text, restoreFocusTarget = null) {
+        if (!document.body || typeof document.execCommand !== "function") {
+            return false;
+        }
+
+        const textarea = document.createElement("textarea");
+        textarea.value = text;
+        textarea.setAttribute("readonly", "");
+        textarea.setAttribute("aria-hidden", "true");
+        textarea.tabIndex = -1;
+        textarea.style.position = "fixed";
+        textarea.style.top = "0";
+        textarea.style.left = "-9999px";
+        textarea.style.width = "1px";
+        textarea.style.height = "1px";
+        textarea.style.opacity = "0";
+        textarea.style.pointerEvents = "none";
+
+        document.body.appendChild(textarea);
+
+        let copied = false;
+
+        try {
+            textarea.focus({ preventScroll: true });
+            textarea.select();
+            textarea.setSelectionRange(0, textarea.value.length);
+            copied = Boolean(document.execCommand("copy"));
+        } catch {
+            copied = false;
+        } finally {
+            textarea.remove();
+            window.getSelection?.()?.removeAllRanges();
+
+            if (
+                restoreFocusTarget instanceof HTMLElement &&
+                restoreFocusTarget.isConnected
+            ) {
+                restoreFocusTarget.focus({ preventScroll: true });
+            }
+        }
+
+        return copied;
+    }
+
+    async function handleCopyGameLinkClick(event) {
+        playAudioEffect("playClick");
+
+        if (!currentGame || !currentGame.id) {
+            return;
+        }
+
+        const shareUrl = buildGameShareUrl(currentGame.id);
+        const requestId = ++copyStatusRequestId;
+        const restoreFocusTarget =
+            event && event.detail === 0 ? copyGameLinkButton : null;
+
+        let copied = false;
+
+        if (
+            navigator.clipboard &&
+            typeof navigator.clipboard.writeText === "function"
+        ) {
+            try {
+                await navigator.clipboard.writeText(shareUrl);
+                copied = true;
+            } catch {
+                copied = fallbackCopyToClipboard(
+                    shareUrl,
+                    restoreFocusTarget
+                );
+            }
+        } else {
+            copied = fallbackCopyToClipboard(
+                shareUrl,
+                restoreFocusTarget
+            );
+        }
+
+        if (
+            requestId !== copyStatusRequestId ||
+            !currentGame ||
+            !gameModal.classList.contains("is-open")
+        ) {
+            return;
+        }
+
+        if (copied) {
+            showCopyLinkStatus("已複製遊戲連結", true);
+        } else {
+            showCopyLinkStatus(
+                "複製失敗，請從網址列手動複製連結",
+                false
+            );
+        }
+    }
+
     function reportInvalidAction() {
         const now = Date.now();
 
@@ -699,8 +1166,16 @@
             invalidActionCount >= invalidActionThreshold &&
             !hasShownInstructionHint
         ) {
+            clearCopyStatusTimers();
+
+            if (copyGameLinkButton) {
+                copyGameLinkButton.classList.remove("is-copied");
+            }
+
             hasShownInstructionHint = true;
             hasReportedValidActionForHint = false;
+            gameStatusSource = "instruction";
+            gameStatus.classList.remove("is-fading");
             gameStatusMessage.textContent =
                 "操作不太順利嗎？點擊「遊戲說明」查看操作方式。";
             gameStatus.hidden = false;
@@ -736,15 +1211,20 @@
         hasShownInstructionHint = false;
         hasReportedValidActionForHint = false;
 
-        if (gameStatus) {
-            gameStatusMessage.textContent = "";
-            gameStatus.hidden = true;
-        }
-
         if (instructionsButton) {
             instructionsButton.classList.remove(
                 "needs-attention"
             );
+        }
+
+        if (gameStatusSource === "instruction") {
+            gameStatusSource = null;
+
+            if (gameStatus) {
+                gameStatus.classList.remove("is-fading");
+                gameStatusMessage.textContent = "";
+                gameStatus.hidden = true;
+            }
         }
     }
 
@@ -754,13 +1234,46 @@
             instructionHintDismissTimer = null;
         }
 
-        gameStatus.hidden = true;
-        instructionsButton.classList.remove(
-            "needs-attention"
-        );
+        if (instructionsButton) {
+            instructionsButton.classList.remove(
+                "needs-attention"
+            );
+        }
 
-        if (document.activeElement === dismissGameStatusButton) {
-            dismissGameStatusButton.blur();
+        if (gameStatusSource === "instruction") {
+            gameStatusSource = null;
+
+            if (gameStatus) {
+                gameStatus.classList.remove("is-fading");
+                gameStatusMessage.textContent = "";
+                gameStatus.hidden = true;
+            }
+
+            if (document.activeElement === dismissGameStatusButton) {
+                dismissGameStatusButton.blur();
+            }
+        }
+    }
+
+    function dismissGameStatus() {
+        if (gameStatusSource === "copy") {
+            dismissCopyStatus();
+            return;
+        }
+
+        dismissInstructionHint();
+    }
+
+    function resetGameStatus() {
+        copyStatusRequestId++;
+        dismissCopyStatus();
+        resetInvalidActionHint();
+
+        if (gameStatus) {
+            gameStatusSource = null;
+            gameStatus.classList.remove("is-fading");
+            gameStatusMessage.textContent = "";
+            gameStatus.hidden = true;
         }
     }
 
@@ -1219,11 +1732,20 @@
             }
         );
 
+        /* 複製遊戲連結 */
+
+        if (copyGameLinkButton) {
+            copyGameLinkButton.addEventListener(
+                "click",
+                handleCopyGameLinkClick
+            );
+        }
+
         /* 關閉遊戲 */
 
         closeGameButton.addEventListener(
             "click",
-            closeGame
+            () => closeGame()
         );
 
         /* 點擊遊戲視窗外的背景 */
@@ -1231,6 +1753,9 @@
         gameModal.addEventListener(
             "click",
             event => {
+                if (isEmbedMode() && currentGame) {
+                    return;
+                }
 
                 if (
                     event.target === gameModal ||
@@ -1277,7 +1802,7 @@
             "click",
             () => {
                 playAudioEffect("playClick");
-                dismissInstructionHint();
+                dismissGameStatus();
             }
         );
 
