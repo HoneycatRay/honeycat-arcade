@@ -21,6 +21,8 @@ window.MiniArcadeGames.honeyCatVolleyball = {
 
     category: "Sports",
 
+    tags: ["單人 / 雙人", "觸控友善"],
+
     instructions: `
         <p><strong>遊戲目標</strong></p>
 

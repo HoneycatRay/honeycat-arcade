@@ -17,6 +17,8 @@ window.MiniArcadeGames.game2048 = {
 
     category: "Puzzle",
 
+    tags: ["單人", "滑動操作"],
+
     instructions: `
         <p><strong>遊戲目標</strong></p>
 

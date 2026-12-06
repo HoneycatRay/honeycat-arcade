@@ -38,6 +38,12 @@
     const gameCount =
         document.getElementById("gameCount");
 
+    const continueGameButton =
+        document.getElementById("continueGameButton");
+
+    const randomGameButton =
+        document.getElementById("randomGameButton");
+
     const gameSearchInput =
         document.getElementById("gameSearchInput");
 
@@ -184,11 +190,66 @@
 
         initializeGameSorting();
 
+        renderHeroActions();
+
         renderGameLibrary();
 
         initializeButtons();
 
         registerServiceWorker();
+    }
+
+    /* =========================================
+       Hero Quick Launch
+       ========================================= */
+
+    function getLastPlayedGame() {
+        let latestGame = null;
+        let latestTimestamp = 0;
+
+        games.forEach(game => {
+            const lastPlayed =
+                MiniArcadeStorage.getLastPlayed(game.id);
+
+            if (lastPlayed > latestTimestamp) {
+                latestTimestamp = lastPlayed;
+                latestGame = game;
+            }
+        });
+
+        return latestTimestamp > 0 ? latestGame : null;
+    }
+
+    function renderHeroActions() {
+        const lastPlayedGame = getLastPlayedGame();
+
+        if (continueGameButton) {
+            if (lastPlayedGame) {
+                continueGameButton.hidden = false;
+                continueGameButton.textContent =
+                    `繼續遊玩：${lastPlayedGame.name}`;
+                continueGameButton.classList.add("primary-button");
+                continueGameButton.classList.remove("secondary-button");
+            } else {
+                continueGameButton.hidden = true;
+                continueGameButton.textContent = "繼續遊玩";
+                continueGameButton.classList.remove("primary-button");
+                continueGameButton.classList.remove("secondary-button");
+            }
+        }
+
+        if (randomGameButton) {
+            randomGameButton.hidden = games.length === 0;
+            randomGameButton.textContent = "隨機開玩";
+            randomGameButton.classList.toggle(
+                "primary-button",
+                !lastPlayedGame
+            );
+            randomGameButton.classList.toggle(
+                "secondary-button",
+                Boolean(lastPlayedGame)
+            );
+        }
     }
 
     /* =========================================
@@ -814,6 +875,52 @@
         );
     }
 
+    function escapeHtml(value) {
+        return String(value)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    }
+
+    function createGameCardTagsMarkup(game) {
+        const categoryText =
+            typeof game.category === "string"
+                ? game.category.trim()
+                : "";
+        const customTags = Array.isArray(game.tags)
+            ? game.tags
+                .map(tag => (typeof tag === "string" ? tag.trim() : ""))
+                .filter(Boolean)
+            : [];
+        const tagElements = [];
+
+        if (categoryText) {
+            tagElements.push(
+                `<span class="game-card-tag game-card-category">${escapeHtml(categoryText)}</span>`
+            );
+        }
+
+        customTags.forEach(tag => {
+            if (tag !== categoryText) {
+                tagElements.push(
+                    `<span class="game-card-tag">${escapeHtml(tag)}</span>`
+                );
+            }
+        });
+
+        if (tagElements.length === 0) {
+            return "";
+        }
+
+        return `
+                <div class="game-card-tags">
+                    ${tagElements.join("")}
+                </div>
+        `;
+    }
+
     /**
      * 建立遊戲卡片
      */
@@ -836,10 +943,18 @@
                 game.id
             );
 
+        const playCount =
+            typeof MiniArcadeStorage.getPlayCount === "function"
+                ? MiniArcadeStorage.getPlayCount(game.id)
+                : 0;
+
+        const tagsMarkup =
+            createGameCardTagsMarkup(game);
+
         card.innerHTML = `
             <div class="game-card-top">
                 <div class="game-card-icon">
-                    ${game.icon}
+                    ${escapeHtml(game.icon ?? "")}
                 </div>
 
                 <button
@@ -863,24 +978,19 @@
             </div>
 
             <div class="game-card-content">
-
-                <div class="game-card-category">
-                    ${game.category}
-                </div>
-
-                <h3>
-                    ${game.name}
-                </h3>
+                ${tagsMarkup}
+                <h3>${escapeHtml(game.name)}</h3>
 
                 <p>
-                    ${game.description}
+                    ${escapeHtml(game.description ?? "")}
                 </p>
 
                 <div class="game-card-footer">
 
-                    <span>
-                        最佳 ${bestScore}
-                    </span>
+                    <div class="game-card-stats">
+                        <span>最佳 ${bestScore}</span>
+                        <span>遊玩 ${playCount} 次</span>
+                    </div>
 
                     <button
                         class="primary-button game-play-button"
@@ -938,7 +1048,7 @@
        Open Game
        ========================================= */
 
-    function openGame(game) {
+    function openGame(game, options = {}) {
 
         if (!game || typeof game.launch !== "function") {
             console.error(
@@ -949,7 +1059,9 @@
             return;
         }
 
-        playAudioEffect("playClick");
+        if (!options.skipClickSound) {
+            playAudioEffect("playClick");
+        }
 
         /*
          * 重要：
@@ -1002,6 +1114,7 @@
             );
 
         MiniArcadeStorage.recordGamePlayed(game.id);
+        renderHeroActions();
         renderGameLibrary();
     }
 
@@ -1049,6 +1162,8 @@
         document.body.classList.remove(
             "modal-open"
         );
+
+        renderHeroActions();
 
         /*
          * 如果遊戲視窗正在全螢幕，
@@ -1098,6 +1213,7 @@
          *
          * 目前先重新整理遊戲卡片。
          */
+        renderHeroActions();
         renderGameLibrary();
 
         return result;
@@ -1593,6 +1709,48 @@
        ========================================= */
 
     function initializeButtons() {
+
+        /* Hero 快捷啟動 */
+
+        if (continueGameButton) {
+            continueGameButton.addEventListener(
+                "click",
+                () => {
+                    playAudioEffect("playClick");
+
+                    const lastPlayedGame = getLastPlayedGame();
+
+                    if (lastPlayedGame) {
+                        openGame(lastPlayedGame, {
+                            skipClickSound: true
+                        });
+                    } else {
+                        renderHeroActions();
+                    }
+                }
+            );
+        }
+
+        if (randomGameButton) {
+            randomGameButton.addEventListener(
+                "click",
+                () => {
+                    playAudioEffect("playClick");
+
+                    if (games.length === 0) {
+                        return;
+                    }
+
+                    const randomIndex = Math.floor(
+                        Math.random() * games.length
+                    );
+
+                    openGame(games[randomIndex], {
+                        skipClickSound: true
+                    });
+                }
+            );
+        }
 
         /* 音效 */
 

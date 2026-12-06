@@ -231,9 +231,19 @@ window.MiniArcadeStorage = (() => {
                 Number.isFinite(data.bestScore) &&
                 Array.isArray(data.history)
             ) {
+                const history = sanitizeHistoryEntries(data.history);
+                const rawPlayCount = data.playCount;
+                const parsedPlayCount =
+                    typeof rawPlayCount === "number" &&
+                    Number.isFinite(rawPlayCount) &&
+                    rawPlayCount >= 0
+                        ? Math.floor(rawPlayCount)
+                        : history.length;
+
                 return {
                     bestScore: data.bestScore,
-                    history: sanitizeHistoryEntries(data.history)
+                    playCount: Math.max(parsedPlayCount, history.length),
+                    history
                 };
             }
 
@@ -270,6 +280,7 @@ window.MiniArcadeStorage = (() => {
             hasData: hasValidBest || hasValidHistory,
             data: {
                 bestScore,
+                playCount: history.length,
                 history
             }
         };
@@ -327,12 +338,20 @@ window.MiniArcadeStorage = (() => {
     }
 
     /**
+     * 取得某個遊戲的遊玩次數
+     */
+    function getPlayCount(gameId) {
+        return readGameData(gameId).playCount;
+    }
+
+    /**
      * 儲存遊戲結果
      *
      * 回傳：
      * {
      *     isNewBest: 是否創下新高,
      *     bestScore: 目前最高分,
+     *     playCount: 累計遊玩次數,
      *     history: 歷史紀錄,
      *     persisted: 是否已寫入瀏覽器儲存空間
      * }
@@ -353,6 +372,7 @@ window.MiniArcadeStorage = (() => {
             return {
                 isNewBest: false,
                 bestScore: currentData.bestScore,
+                playCount: currentData.playCount,
                 history: currentData.history,
                 persisted: false
             };
@@ -372,10 +392,15 @@ window.MiniArcadeStorage = (() => {
         // 只保留最近 MAX_HISTORY 筆
         const limitedHistory = history.slice(0, MAX_HISTORY);
         const bestScore = Math.max(oldBest, numericScore);
+        const playCount = Math.max(
+            currentData.playCount,
+            limitedHistory.length
+        );
         const persisted = setRawValue(
             getGameStatsKey(gameId),
             JSON.stringify({
                 bestScore,
+                playCount,
                 history: limitedHistory
             })
         );
@@ -383,6 +408,7 @@ window.MiniArcadeStorage = (() => {
         return {
             isNewBest,
             bestScore,
+            playCount,
             history: limitedHistory,
             persisted
         };
@@ -418,10 +444,25 @@ window.MiniArcadeStorage = (() => {
     }
 
     function recordGamePlayed(gameId) {
-        return setRawValue(
+        const currentData = readGameData(gameId);
+        const nextPlayCount =
+            Math.max(currentData.playCount, currentData.history.length) + 1;
+
+        const statsPersisted = setRawValue(
+            getGameStatsKey(gameId),
+            JSON.stringify({
+                bestScore: currentData.bestScore,
+                playCount: nextPlayCount,
+                history: currentData.history
+            })
+        );
+
+        const lastPlayedPersisted = setRawValue(
             getGameLastPlayedKey(gameId),
             String(Date.now())
         );
+
+        return statsPersisted && lastPlayedPersisted;
     }
 
     function getSetting(name) {
@@ -608,6 +649,7 @@ window.MiniArcadeStorage = (() => {
 
     return {
         getBestScore,
+        getPlayCount,
         saveScore,
         getHistory,
         getLastPlayed,
