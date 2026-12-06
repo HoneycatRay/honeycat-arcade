@@ -132,4 +132,64 @@
             applyTheme(nextTheme, true);
         });
     }
+
+    let lastPointerDownButton = null;
+
+    document.addEventListener(
+        "pointerdown",
+        event => {
+            lastPointerDownButton =
+                event.target instanceof Element
+                    ? event.target.closest("button")
+                    : null;
+        },
+        true
+    );
+
+    document.addEventListener(
+        "keydown",
+        () => {
+            lastPointerDownButton = null;
+        },
+        true
+    );
+
+    document.addEventListener("click", event => {
+        const clickedButton =
+            event.target instanceof Element
+                ? event.target.closest("button")
+                : null;
+        const isPointerClick =
+            event.detail > 0 ||
+            (clickedButton !== null && clickedButton === lastPointerDownButton);
+
+        lastPointerDownButton = null;
+
+        if (!isPointerClick) {
+            return;
+        }
+
+        if (clickedButton instanceof HTMLButtonElement) {
+            clickedButton.blur();
+        }
+
+        if (document.activeElement instanceof HTMLButtonElement) {
+            document.activeElement.blur();
+        }
+    });
+
+    function handlePointerRelease() {
+        const pressedButton = lastPointerDownButton;
+
+        if (pressedButton instanceof HTMLButtonElement) {
+            window.setTimeout(() => {
+                if (document.activeElement === pressedButton) {
+                    pressedButton.blur();
+                }
+            }, 0);
+        }
+    }
+
+    document.addEventListener("pointerup", handlePointerRelease);
+    document.addEventListener("pointercancel", handlePointerRelease);
 })();
