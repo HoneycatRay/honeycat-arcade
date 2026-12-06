@@ -1527,6 +1527,7 @@ window.MiniArcadeUtils = (() => {
         if (
             rawKey === " " ||
             rawKey === "/" ||
+            rawKey === "?" ||
             rawKey === "enter" ||
             rawKey === "escape" ||
             rawKey === "arrowup" ||
@@ -1536,6 +1537,10 @@ window.MiniArcadeUtils = (() => {
             /^[a-z0-9]$/.test(rawKey)
         ) {
             return rawKey;
+        }
+
+        if (event.code === "Slash" && event.shiftKey) {
+            return "?";
         }
 
         const codeKey = normalizeKeyCode(event.code);
