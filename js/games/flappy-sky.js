@@ -17,6 +17,8 @@ window.MiniArcadeGames.flappySky = {
 
     category: "Arcade",
 
+    tags: ["單人", "單鍵操作"],
+
     instructions: `
         <p><strong>遊戲目標</strong></p>
 
