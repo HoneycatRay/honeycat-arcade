@@ -44,6 +44,27 @@
     const randomGameButton =
         document.getElementById("randomGameButton");
 
+    const gameSearchInput =
+        document.getElementById("gameSearchInput");
+
+    const clearGameSearchButton =
+        document.getElementById("clearGameSearchButton");
+
+    const categoryFilterBar =
+        document.getElementById("categoryFilterBar");
+
+    const libraryEmptyState =
+        document.getElementById("libraryEmptyState");
+
+    const libraryEmptyTitle =
+        document.getElementById("libraryEmptyTitle");
+
+    const libraryEmptyMessage =
+        document.getElementById("libraryEmptyMessage");
+
+    const resetLibraryFiltersButton =
+        document.getElementById("resetLibraryFiltersButton");
+
     const gameSortButton =
         document.getElementById("gameSortButton");
 
@@ -141,6 +162,8 @@
     const SORT_MODE_SETTING = "sortMode";
     const SORT_DIRECTION_SETTING_PREFIX = "sortDirection:";
     const SORT_MODES = ["recent", "name", "category"];
+    const FILTER_ALL = "all";
+    const FILTER_FAVORITES = "favorites";
 
     let sortMode =
         MiniArcadeStorage.getSetting(SORT_MODE_SETTING);
@@ -150,6 +173,8 @@
     }
 
     let sortDirection = getSavedSortDirection(sortMode);
+    let searchQuery = "";
+    let activeFilter = FILTER_ALL;
 
     /* =========================================
        Initialize
@@ -160,6 +185,8 @@
         initializeTheme();
 
         initializeAudioControls();
+
+        initializeLibraryFiltering();
 
         initializeGameSorting();
 
@@ -229,30 +256,121 @@
        Game Library
        ========================================= */
 
+    function getFavoriteSet() {
+        if (typeof MiniArcadeStorage.getFavorites !== "function") {
+            return new Set();
+        }
+
+        return new Set(MiniArcadeStorage.getFavorites());
+    }
+
+    function getAvailableCategories() {
+        const categories = new Set();
+
+        games.forEach(game => {
+            if (
+                game &&
+                typeof game.category === "string" &&
+                game.category.trim() !== ""
+            ) {
+                categories.add(game.category.trim());
+            }
+        });
+
+        return Array.from(categories);
+    }
+
+    function hasActiveLibraryFilters() {
+        return (
+            activeFilter !== FILTER_ALL ||
+            searchQuery.trim() !== ""
+        );
+    }
+
+    function matchesLibraryFilter(game, favoriteIds) {
+        if (activeFilter === FILTER_ALL) {
+            return true;
+        }
+
+        if (activeFilter === FILTER_FAVORITES) {
+            return favoriteIds.has(game.id);
+        }
+
+        return (
+            typeof game.category === "string" &&
+            game.category.trim() === activeFilter
+        );
+    }
+
+    function matchesSearchQuery(game, normalizedQuery) {
+        if (!normalizedQuery) {
+            return true;
+        }
+
+        const searchableParts = [
+            game.name,
+            game.description,
+            game.category,
+            game.id
+        ];
+
+        if (Array.isArray(game.tags)) {
+            searchableParts.push(...game.tags);
+        } else if (typeof game.tags === "string") {
+            searchableParts.push(game.tags);
+        }
+
+        return searchableParts.some(
+            part =>
+                typeof part === "string" &&
+                part.toLowerCase().includes(normalizedQuery)
+        );
+    }
+
     function renderGameLibrary() {
+
+        const favoriteIds = getFavoriteSet();
+        const filteredGames = getFilteredAndSortedGames(favoriteIds);
 
         gameGrid.innerHTML = "";
 
-        gameCount.textContent =
-            `${games.length} 款遊戲`;
+        gameCount.textContent = hasActiveLibraryFilters()
+            ? `顯示 ${filteredGames.length} / ${games.length} 款遊戲`
+            : `${games.length} 款遊戲`;
 
-        getSortedGames().forEach(game => {
+        updateLibraryEmptyState(filteredGames.length);
+
+        filteredGames.forEach(game => {
 
             const card =
-                createGameCard(game);
+                createGameCard(
+                    game,
+                    favoriteIds.has(game.id)
+                );
 
             gameGrid.appendChild(card);
         });
     }
 
-    function getSortedGames() {
+    function getFilteredAndSortedGames(favoriteIds = getFavoriteSet()) {
+        const normalizedQuery = searchQuery.trim().toLowerCase();
+
         return games
             .map((game, index) => ({
                 game,
                 index,
+                isFavorite: favoriteIds.has(game.id),
                 lastPlayed: MiniArcadeStorage.getLastPlayed(game.id)
             }))
+            .filter(entry =>
+                matchesLibraryFilter(entry.game, favoriteIds) &&
+                matchesSearchQuery(entry.game, normalizedQuery)
+            )
             .sort((first, second) => {
+                if (first.isFavorite !== second.isFavorite) {
+                    return second.isFavorite ? 1 : -1;
+                }
+
                 let comparison = 0;
 
                 if (sortMode === "recent") {
@@ -281,6 +399,253 @@
                         (sortDirection === "asc" ? 1 : -1);
             })
             .map(entry => entry.game);
+    }
+
+    function updateLibraryEmptyState(filteredCount) {
+        if (!libraryEmptyState) {
+            return;
+        }
+
+        const isEmpty = filteredCount === 0;
+        gameGrid.hidden = isEmpty;
+        libraryEmptyState.hidden = !isEmpty;
+
+        if (!isEmpty) {
+            return;
+        }
+
+        if (
+            activeFilter === FILTER_FAVORITES &&
+            searchQuery.trim() === ""
+        ) {
+            if (libraryEmptyTitle) {
+                libraryEmptyTitle.textContent = "尚未收藏任何遊戲";
+            }
+
+            if (libraryEmptyMessage) {
+                libraryEmptyMessage.textContent =
+                    "點擊遊戲卡片右上角的星號，即可將常玩遊戲加入收藏。";
+            }
+            return;
+        }
+
+        if (libraryEmptyTitle) {
+            libraryEmptyTitle.textContent = "找不到符合條件的遊戲";
+        }
+
+        if (libraryEmptyMessage) {
+            libraryEmptyMessage.textContent =
+                "試試其他關鍵字，或切換回全部遊戲分類。";
+        }
+    }
+
+    function renderCategoryFilterBar() {
+        if (!categoryFilterBar) {
+            return;
+        }
+
+        categoryFilterBar.innerHTML = "";
+
+        const filterItems = [
+            { value: FILTER_ALL, label: "全部" },
+            { value: FILTER_FAVORITES, label: "收藏", isFavorites: true },
+            ...getAvailableCategories().map(category => ({
+                value: category,
+                label: category
+            }))
+        ];
+
+        filterItems.forEach(item => {
+            const chip = document.createElement("button");
+            chip.type = "button";
+            chip.className = "filter-chip";
+            chip.dataset.filter = item.value;
+
+            if (item.isFavorites) {
+                chip.innerHTML = `
+                    <svg
+                        class="filter-chip-icon"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.9"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                    >
+                        <polygon points="12 2.75 14.95 8.73 21.55 9.69 16.77 14.35 17.9 20.93 12 17.82 6.1 20.93 7.23 14.35 2.45 9.69 9.05 8.73 12 2.75" />
+                    </svg>
+                    <span></span>
+                `;
+                chip.querySelector("span").textContent = item.label;
+            } else {
+                chip.textContent = item.label;
+            }
+
+            categoryFilterBar.appendChild(chip);
+        });
+
+        updateCategoryFilterButtons();
+    }
+
+    function updateCategoryFilterButtons() {
+        if (!categoryFilterBar) {
+            return;
+        }
+
+        const chips = categoryFilterBar.querySelectorAll("[data-filter]");
+
+        chips.forEach(chip => {
+            const isActive = chip.dataset.filter === activeFilter;
+            chip.classList.toggle("is-active", isActive);
+            chip.setAttribute("aria-pressed", String(isActive));
+        });
+    }
+
+    function clearGameSearch({ focusInput = false } = {}) {
+        searchQuery = "";
+
+        if (gameSearchInput) {
+            gameSearchInput.value = "";
+        }
+
+        if (clearGameSearchButton) {
+            clearGameSearchButton.hidden = true;
+        }
+
+        renderGameLibrary();
+
+        if (focusInput && gameSearchInput) {
+            gameSearchInput.focus();
+        }
+    }
+
+    function resetLibraryFilters({ focusSearch = false } = {}) {
+        searchQuery = "";
+        activeFilter = FILTER_ALL;
+
+        if (gameSearchInput) {
+            gameSearchInput.value = "";
+        }
+
+        if (clearGameSearchButton) {
+            clearGameSearchButton.hidden = true;
+        }
+
+        updateCategoryFilterButtons();
+        renderGameLibrary();
+
+        if (focusSearch && gameSearchInput) {
+            gameSearchInput.focus();
+        }
+    }
+
+    function initializeLibraryFiltering() {
+        renderCategoryFilterBar();
+
+        if (gameSearchInput) {
+            searchQuery = gameSearchInput.value;
+
+            if (clearGameSearchButton) {
+                clearGameSearchButton.hidden =
+                    gameSearchInput.value.length === 0;
+            }
+        }
+
+        if (gameSearchInput) {
+            gameSearchInput.addEventListener("input", () => {
+                searchQuery = gameSearchInput.value;
+
+                if (clearGameSearchButton) {
+                    clearGameSearchButton.hidden =
+                        gameSearchInput.value.length === 0;
+                }
+
+                renderGameLibrary();
+            });
+
+            gameSearchInput.addEventListener("keydown", event => {
+                if (event.key !== "Escape") {
+                    return;
+                }
+
+                if (gameSearchInput.value !== "") {
+                    event.preventDefault();
+                    playAudioEffect("playClick");
+                    clearGameSearch({ focusInput: true });
+                } else {
+                    gameSearchInput.blur();
+                }
+            });
+        }
+
+        if (clearGameSearchButton) {
+            clearGameSearchButton.addEventListener("click", () => {
+                playAudioEffect("playClick");
+                clearGameSearch({ focusInput: true });
+            });
+        }
+
+        if (categoryFilterBar) {
+            categoryFilterBar.addEventListener("click", event => {
+                const chip = event.target.closest("[data-filter]");
+
+                if (!chip) {
+                    return;
+                }
+
+                const nextFilter = chip.dataset.filter;
+
+                if (!nextFilter) {
+                    return;
+                }
+
+                playAudioEffect("playClick");
+
+                if (nextFilter !== activeFilter) {
+                    activeFilter = nextFilter;
+                    updateCategoryFilterButtons();
+                    renderGameLibrary();
+                }
+            });
+        }
+
+        if (resetLibraryFiltersButton) {
+            resetLibraryFiltersButton.addEventListener("click", event => {
+                playAudioEffect("playClick");
+                resetLibraryFilters({
+                    focusSearch: event.detail === 0
+                });
+            });
+        }
+    }
+
+    function focusFavoriteButtonAfterRender(gameId) {
+        const favoriteButtons = Array.from(
+            gameGrid.querySelectorAll(".game-favorite-button")
+        );
+
+        const matchingButton = favoriteButtons.find(
+            button => button.dataset.favoriteGameId === gameId
+        );
+
+        if (matchingButton) {
+            matchingButton.focus();
+            return;
+        }
+
+        if (favoriteButtons.length > 0) {
+            favoriteButtons[0].focus();
+            return;
+        }
+
+        if (
+            resetLibraryFiltersButton &&
+            libraryEmptyState &&
+            !libraryEmptyState.hidden
+        ) {
+            resetLibraryFiltersButton.focus();
+        }
     }
 
     function initializeGameSorting() {
@@ -563,12 +928,19 @@
     /**
      * 建立遊戲卡片
      */
-    function createGameCard(game) {
+    function createGameCard(
+        game,
+        isFavorited = typeof MiniArcadeStorage.isFavorite === "function"
+            ? MiniArcadeStorage.isFavorite(game.id)
+            : false
+    ) {
 
         const card =
             document.createElement("article");
 
-        card.className = "game-card";
+        card.className = isFavorited
+            ? "game-card is-favorite"
+            : "game-card";
 
         const bestScore =
             MiniArcadeStorage.getBestScore(
@@ -584,8 +956,29 @@
             createGameCardTagsMarkup(game);
 
         card.innerHTML = `
-            <div class="game-card-icon">
-                ${escapeHtml(game.icon ?? "")}
+            <div class="game-card-top">
+                <div class="game-card-icon">
+                    ${escapeHtml(game.icon ?? "")}
+                </div>
+
+                <button
+                    class="game-favorite-button${isFavorited ? " is-favorited" : ""}"
+                    type="button"
+                    aria-pressed="${isFavorited ? "true" : "false"}"
+                >
+                    <svg
+                        class="game-favorite-icon"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                    >
+                        <polygon points="12 2.75 14.95 8.73 21.55 9.69 16.77 14.35 17.9 20.93 12 17.82 6.1 20.93 7.23 14.35 2.45 9.69 9.05 8.73 12 2.75" />
+                    </svg>
+                </button>
             </div>
 
             <div class="game-card-content">
@@ -614,6 +1007,38 @@
 
             </div>
         `;
+
+        const favoriteButton =
+            card.querySelector(".game-favorite-button");
+
+        if (favoriteButton) {
+            favoriteButton.dataset.favoriteGameId = game.id;
+            favoriteButton.setAttribute(
+                "aria-label",
+                isFavorited
+                    ? `取消收藏 ${game.name}`
+                    : `收藏 ${game.name}`
+            );
+            favoriteButton.setAttribute(
+                "title",
+                isFavorited ? "取消收藏" : "加入收藏"
+            );
+
+            favoriteButton.addEventListener("click", event => {
+                event.stopPropagation();
+                playAudioEffect("playClick");
+
+                if (typeof MiniArcadeStorage.toggleFavorite === "function") {
+                    MiniArcadeStorage.toggleFavorite(game.id);
+                }
+
+                renderGameLibrary();
+
+                if (event.detail === 0) {
+                    focusFavoriteButtonAfterRender(game.id);
+                }
+            });
+        }
 
         card.addEventListener(
             "click",
