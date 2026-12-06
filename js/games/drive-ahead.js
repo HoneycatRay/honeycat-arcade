@@ -17,6 +17,8 @@ window.MiniArcadeGames.driveAhead = {
 
     category: "Racing",
 
+    tags: ["單人對戰", "虛擬搖桿"],
+
     instructions: `
         <p><strong>遊戲目標</strong></p>
 

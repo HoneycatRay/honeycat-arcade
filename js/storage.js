@@ -14,6 +14,7 @@
 window.MiniArcadeStorage = (() => {
     const STORAGE_PREFIX = "hc-arcade:v1:";
     const SETTING_PREFIX = `${STORAGE_PREFIX}setting:`;
+    const FAVORITES_KEY = `${STORAGE_PREFIX}library:favorites`;
 
     const LEGACY_PREFIX = "miniArcade_";
     const LEGACY_BEST_PREFIX = `${LEGACY_PREFIX}best_`;
@@ -22,6 +23,7 @@ window.MiniArcadeStorage = (() => {
     const LEGACY_LAST_PLAYED_PREFIX = `${LEGACY_PREFIX}lastPlayed_`;
     const LEGACY_SORT_DIRECTION_PREFIX =
         `${LEGACY_PREFIX}gameSortDirection_`;
+    const LEGACY_FAVORITES_KEY = `${LEGACY_PREFIX}favorites`;
     const SORT_DIRECTION_SETTING_PREFIX = "sortDirection:";
 
     const LEGACY_SETTING_MAP = {
@@ -229,9 +231,19 @@ window.MiniArcadeStorage = (() => {
                 Number.isFinite(data.bestScore) &&
                 Array.isArray(data.history)
             ) {
+                const history = sanitizeHistoryEntries(data.history);
+                const rawPlayCount = data.playCount;
+                const parsedPlayCount =
+                    typeof rawPlayCount === "number" &&
+                    Number.isFinite(rawPlayCount) &&
+                    rawPlayCount >= 0
+                        ? Math.floor(rawPlayCount)
+                        : history.length;
+
                 return {
                     bestScore: data.bestScore,
-                    history: sanitizeHistoryEntries(data.history)
+                    playCount: Math.max(parsedPlayCount, history.length),
+                    history
                 };
             }
 
@@ -268,6 +280,7 @@ window.MiniArcadeStorage = (() => {
             hasData: hasValidBest || hasValidHistory,
             data: {
                 bestScore,
+                playCount: history.length,
                 history
             }
         };
@@ -325,12 +338,20 @@ window.MiniArcadeStorage = (() => {
     }
 
     /**
+     * 取得某個遊戲的遊玩次數
+     */
+    function getPlayCount(gameId) {
+        return readGameData(gameId).playCount;
+    }
+
+    /**
      * 儲存遊戲結果
      *
      * 回傳：
      * {
      *     isNewBest: 是否創下新高,
      *     bestScore: 目前最高分,
+     *     playCount: 累計遊玩次數,
      *     history: 歷史紀錄,
      *     persisted: 是否已寫入瀏覽器儲存空間
      * }
@@ -351,6 +372,7 @@ window.MiniArcadeStorage = (() => {
             return {
                 isNewBest: false,
                 bestScore: currentData.bestScore,
+                playCount: currentData.playCount,
                 history: currentData.history,
                 persisted: false
             };
@@ -370,10 +392,15 @@ window.MiniArcadeStorage = (() => {
         // 只保留最近 MAX_HISTORY 筆
         const limitedHistory = history.slice(0, MAX_HISTORY);
         const bestScore = Math.max(oldBest, numericScore);
+        const playCount = Math.max(
+            currentData.playCount,
+            limitedHistory.length
+        );
         const persisted = setRawValue(
             getGameStatsKey(gameId),
             JSON.stringify({
                 bestScore,
+                playCount,
                 history: limitedHistory
             })
         );
@@ -381,6 +408,7 @@ window.MiniArcadeStorage = (() => {
         return {
             isNewBest,
             bestScore,
+            playCount,
             history: limitedHistory,
             persisted
         };
@@ -416,10 +444,25 @@ window.MiniArcadeStorage = (() => {
     }
 
     function recordGamePlayed(gameId) {
-        return setRawValue(
+        const currentData = readGameData(gameId);
+        const nextPlayCount =
+            Math.max(currentData.playCount, currentData.history.length) + 1;
+
+        const statsPersisted = setRawValue(
+            getGameStatsKey(gameId),
+            JSON.stringify({
+                bestScore: currentData.bestScore,
+                playCount: nextPlayCount,
+                history: currentData.history
+            })
+        );
+
+        const lastPlayedPersisted = setRawValue(
             getGameLastPlayedKey(gameId),
             String(Date.now())
         );
+
+        return statsPersisted && lastPlayedPersisted;
     }
 
     function getSetting(name) {
@@ -445,6 +488,121 @@ window.MiniArcadeStorage = (() => {
     function setSetting(name, value) {
         const { key } = resolveSettingKeys(name);
         return setRawValue(key, String(value));
+    }
+
+    function normalizeFavoriteGameId(gameId) {
+        if (typeof gameId !== "string") {
+            return "";
+        }
+
+        return gameId.trim();
+    }
+
+    function parseFavorites(raw) {
+        if (raw === null) {
+            return { hasData: false, favorites: [] };
+        }
+
+        try {
+            const parsed = JSON.parse(raw);
+
+            if (!Array.isArray(parsed)) {
+                console.warn(
+                    "Honeycat Arcade：遊戲收藏清單格式無效。"
+                );
+                return { hasData: false, favorites: [] };
+            }
+
+            const deduped = [];
+            const seen = new Set();
+
+            parsed.forEach(entry => {
+                const gameId = normalizeFavoriteGameId(entry);
+
+                if (gameId && !seen.has(gameId)) {
+                    seen.add(gameId);
+                    deduped.push(gameId);
+                }
+            });
+
+            return {
+                hasData: true,
+                favorites: deduped
+            };
+        } catch (error) {
+            console.warn(
+                "Honeycat Arcade：無法解析遊戲收藏清單。",
+                error
+            );
+
+            return { hasData: false, favorites: [] };
+        }
+    }
+
+    /**
+     * 取得已收藏的遊戲 ID 清單
+     */
+    function getFavorites() {
+        const current = parseFavorites(getRawValue(FAVORITES_KEY));
+
+        if (current.hasData) {
+            return current.favorites;
+        }
+
+        const legacy = parseFavorites(getRawValue(LEGACY_FAVORITES_KEY));
+
+        if (legacy.hasData) {
+            setRawValue(
+                FAVORITES_KEY,
+                JSON.stringify(legacy.favorites)
+            );
+            return legacy.favorites;
+        }
+
+        return [];
+    }
+
+    /**
+     * 判斷指定遊戲是否已收藏
+     */
+    function isFavorite(gameId) {
+        const normalizedId = normalizeFavoriteGameId(gameId);
+
+        if (!normalizedId) {
+            return false;
+        }
+
+        return getFavorites().includes(normalizedId);
+    }
+
+    /**
+     * 切換指定遊戲的收藏狀態，並回傳切換後的收藏狀態
+     */
+    function toggleFavorite(gameId) {
+        const normalizedId = normalizeFavoriteGameId(gameId);
+
+        if (!normalizedId) {
+            return false;
+        }
+
+        const favorites = getFavorites();
+        const existingIndex = favorites.indexOf(normalizedId);
+        let isNowFavorite = false;
+
+        if (existingIndex === -1) {
+            favorites.push(normalizedId);
+            isNowFavorite = true;
+        } else {
+            favorites.splice(existingIndex, 1);
+            isNowFavorite = false;
+        }
+
+        setRawValue(
+            FAVORITES_KEY,
+            JSON.stringify(favorites)
+        );
+
+        return isNowFavorite;
     }
 
     /**
@@ -491,12 +649,16 @@ window.MiniArcadeStorage = (() => {
 
     return {
         getBestScore,
+        getPlayCount,
         saveScore,
         getHistory,
         getLastPlayed,
         recordGamePlayed,
         getSetting,
         setSetting,
+        getFavorites,
+        isFavorite,
+        toggleFavorite,
         clearGameData,
         clearAllData
     };
