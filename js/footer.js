@@ -26,7 +26,7 @@
                         </h2>
                         <ul class="footer-col__list" id="footer-links-visit">
                             <li><a href="https://sites.google.com/view/honeycatray" target="_blank" rel="noopener noreferrer">個人網站</a></li>
-                            <li><a href="suggestion.html"${suggestionLinkAttr}>建議</a></li>
+                            <li><a href="suggestion.html"${suggestionLinkAttr}>建議與問題回報</a></li>
                         </ul>
                     </section>
                     <section class="footer-col">
