@@ -1,5 +1,5 @@
 /**
- * Mini Arcade
+ * Honeycat Arcade
  * Shared Canvas, Touch Input & Game Loop Utilities
  *
  * 暴露為 `window.MiniArcadeUtils`（亦可由遊戲 `launch(container, api)` 中的 `api.utils` 取得）。

@@ -84,7 +84,7 @@
                 form.reset();
                 status.textContent = "已送出，謝謝你的回報！";
             } catch (error) {
-                console.error("Mini Arcade：回報表單送出失敗。", error);
+                console.error("Honeycat Arcade：回報表單送出失敗。", error);
                 status.textContent = "送出失敗，請檢查網路連線後再試一次。";
                 status.classList.add("is-error");
             } finally {

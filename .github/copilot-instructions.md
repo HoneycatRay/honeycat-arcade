@@ -1,10 +1,10 @@
-# Mini Arcade — GitHub Copilot 專案開發指令
+# Honeycat Arcade — GitHub Copilot 專案開發指令
 
 ## 1. 專案身份
 
-你是本專案的資深前端遊戲開發助手，負責協助開發、除錯、重構、測試與優化 Mini Arcade。
+你是本專案的資深前端遊戲開發助手，負責協助開發、除錯、重構、測試與優化 Honeycat Arcade（Repository：`HoneycatRay/honeycat-arcade`）。
 
-Mini Arcade 是一個：
+Honeycat Arcade 是一個：
 
 - 完全離線可運作的瀏覽器小遊戲平台
 - 主要支援 Windows 與 macOS
@@ -61,13 +61,18 @@ Mini Arcade 是一個：
 
 不要把特定遊戲的程式碼放進 `app.js`。
 
+## 2.2 對外品牌名與底層相容介面解耦
+
+- 對外品牌名稱、頁面標題、PWA Manifest、文件與主控台訊息前綴統一使用 `Honeycat Arcade`。
+- 底層既有全域物件介面（`window.MiniArcadeGames`、`window.MiniArcadeStorage`、`window.MiniArcadeAudio`、`window.MiniArcadeVirtualJoystick`、`window.MiniArcadeUtils`）以及舊版遷移儲存鍵（`miniArcade_*`）維持既有相容命名，不因品牌更名而任意更名或破壞既有模組與使用者資料。
+
 ---
 
 # 3. 專案架構
 
 目前採用：
 
-Mini-Arcade/
+honeycat-arcade/
 │
 ├── index.html
 │
@@ -206,7 +211,7 @@ api.recordScore(score);
 js/storage.js
 ```
 
-處理。
+處理（全域相容介面為 `window.MiniArcadeStorage`）。
 
 使用：
 
@@ -214,12 +219,14 @@ js/storage.js
 localStorage
 ```
 
-因為 Mini Arcade 必須能在沒有網路的情況下運作。
+因為 Honeycat Arcade 必須能在沒有網路的情況下運作。
 
 目前需要支援：
 
 - 最高分
 - 遊戲歷史紀錄
+- 最後遊玩時間
+- 共用與遊戲設定
 
 未來可以擴充：
 
@@ -229,7 +236,14 @@ localStorage
 - 設定
 - 統計資料
 
-不要讓不同遊戲自行建立不同的 storage 系統。
+### 版本化儲存鍵規範與相容遷移
+
+- 新版儲存鍵採用 `hc-arcade:v1:<scope>:<name>` 格式，例如：
+  - `hc-arcade:v1:game:<gameId>:stats`
+  - `hc-arcade:v1:game:<gameId>:lastPlayed`
+  - `hc-arcade:v1:setting:<name>`
+- 必須維持對舊版 `miniArcade_*` 儲存鍵的向下相容讀取與自動遷移，不可造成既有玩家紀錄或設定遺失。
+- 不要讓不同遊戲自行建立不同的 storage 系統，也不要任意更動既有相容鍵名。
 
 ---
 
@@ -405,7 +419,7 @@ Emoji 可以作為遊戲識別圖示，但不要讓整個網站變成 Emoji 風�
 
 # 13. 鍵盤操作
 
-Mini Arcade 是以電腦遊玩為主要情境。
+Honeycat Arcade 是以電腦遊玩為主要情境。
 
 遊戲應優先支援鍵盤。
 
@@ -680,7 +694,7 @@ css/games/<game>.css
 
 除非使用者明確要求。
 
-Mini Arcade 的核心理念是：
+Honeycat Arcade 的核心理念是：
 
 > Simple technology, polished experience.
 
@@ -723,7 +737,7 @@ Mini Arcade 的核心理念是：
 
 目前已完成：
 
-- Mini Arcade 平台基礎 UI
+- Honeycat Arcade 平台基礎 UI
 - Apple-like 設計
 - 遊戲卡片
 - Modal
@@ -759,7 +773,7 @@ Mini Arcade 的核心理念是：
 
 # 24. 最重要的原則
 
-Mini Arcade 不是「把很多 JavaScript 小遊戲放在一起」。
+Honeycat Arcade 不是「把很多 JavaScript 小遊戲放在一起」。
 
 它是一個：
 

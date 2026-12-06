@@ -1,5 +1,5 @@
 /**
- * Mini Arcade
+ * Honeycat Arcade
  * Drive Ahead! Game
  */
 
@@ -89,7 +89,7 @@ window.MiniArcadeGames.driveAhead = {
 
         if (!context) {
             throw new Error(
-                "Mini Arcade：瀏覽器無法建立 Drive Ahead! 畫布。"
+                "Honeycat Arcade：瀏覽器無法建立 Drive Ahead! 畫布。"
             );
         }
 

@@ -1,5 +1,5 @@
 /**
- * Mini Arcade
+ * Honeycat Arcade
  * Snake Game
  *
  * 貪吃蛇遊戲模組

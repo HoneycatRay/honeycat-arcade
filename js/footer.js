@@ -38,7 +38,7 @@
                         </h2>
                         <ul class="footer-col__list" id="footer-links-about">
                             <li><a href="https://sites.google.com/view/honeycatray/program/mini-arcade" target="_blank" rel="noopener noreferrer">專案介紹</a></li>
-                            <li><a href="https://github.com/HoneycatRay/mini-arcade" target="_blank" rel="noopener noreferrer">本專案 GitHub</a></li>
+                            <li><a href="https://github.com/HoneycatRay/honeycat-arcade" target="_blank" rel="noopener noreferrer">本專案 GitHub</a></li>
                         </ul>
                     </section>
                 </nav>

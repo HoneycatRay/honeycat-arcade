@@ -1,5 +1,5 @@
 /**
- * Mini Arcade
+ * Honeycat Arcade
  * Flappy Sky Game
  */
 
@@ -59,7 +59,7 @@ window.MiniArcadeGames.flappySky = {
 
         if (!context) {
             throw new Error(
-                "Mini Arcade：瀏覽器無法建立 Flappy Sky 畫布。"
+                "Honeycat Arcade：瀏覽器無法建立 Flappy Sky 畫布。"
             );
         }
 

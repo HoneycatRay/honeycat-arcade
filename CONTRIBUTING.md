@@ -1,6 +1,10 @@
 # 貢獻指南
 
-感謝你想為 Mini Arcade 貢獻！修正錯誤、改善遊戲體驗、加入遊戲或更新文件都很受歡迎。提交變更前，請先閱讀本指南並盡量維持專案簡單、離線、容易理解的特性。
+感謝你想為 Honeycat Arcade 貢獻！修正錯誤、改善遊戲體驗、加入遊戲或更新文件都很受歡迎。提交變更前，請先閱讀本指南並盡量維持專案簡單、離線、容易理解的特性。
+
+- GitHub Repository：<https://github.com/HoneycatRay/honeycat-arcade>
+- 線上遊玩：<https://honeycatray.github.io/honeycat-arcade/>
+- 作者個人網站：<https://sites.google.com/view/honeycatray>
 
 ## 開發環境
 
@@ -10,7 +14,7 @@
 - Python 3（用來啟動本機 HTTP Server）
 - 現代瀏覽器，例如 Chrome、Edge 或 Safari
 
-在專案根目錄啟動伺服器：
+在專案根目錄（`honeycat-arcade/`）啟動伺服器：
 
 ```bash
 python -m http.server 8000
@@ -43,8 +47,10 @@ docs: clarify local development steps
 - 維持原生 HTML、CSS、JavaScript 與傳統 `<script src="..."></script>` 載入方式；未經討論不要加入框架、打包工具或新的外部依賴。
 - 平台共用功能放在 `js/app.js`、`js/storage.js` 與 `css/main.css`；不要將特定遊戲的規則塞進平台核心。
 - 每款遊戲應有獨立的 `js/games/<game-id>.js` 與 `css/games/<game-id>.css`，並註冊到 `window.MiniArcadeGames`。平台會從註冊表載入遊戲。
+- **對外品牌名與底層相容介面解耦**：對外顯示品牌、頁面標題、PWA Manifest 與文件統一使用 `Honeycat Arcade`；底層既有全域介面（`window.MiniArcadeGames`、`window.MiniArcadeStorage`、`window.MiniArcadeAudio`、`window.MiniArcadeVirtualJoystick`、`window.MiniArcadeUtils`）以及舊版遷移儲存鍵（`miniArcade_*`）維持既有相容命名，請勿任意更名破壞既有模組或使用者資料。
 - 遊戲以 `launch(container, api)` 啟動，並回傳至少包含 `togglePause` 和 `destroy` 的物件。需要時才加入其他生命週期方法。
-- 分數及遊戲結果透過平台提供的 `api.updateScore()` 和 `api.recordScore()` 處理；遊戲資料依既有方式使用 `js/storage.js`，不要另外建立儲存系統。
+- 分數及遊戲結果透過平台提供的 `api.updateScore()` 和 `api.recordScore()` 處理；遊戲資料統一透過 `js/storage.js` 存取，不要另外建立儲存系統。
+- **版本化儲存鍵與相容遷移規範**：新增或演進 `localStorage` 儲存鍵應遵循 `hc-arcade:v1:<scope>:<name>` 格式（例如 `hc-arcade:v1:game:<gameId>:stats`、`hc-arcade:v1:game:<gameId>:lastPlayed`、`hc-arcade:v1:setting:<name>`），並於儲存層維持對舊版 `miniArcade_*` 儲存鍵的向下相容讀取與自動遷移，避免遺失既有玩家紀錄與設定。
 - 遊戲關閉或重新啟動時，請清除計時器、動畫與事件監聽器，避免重複啟動或背景執行。
 - 鍵盤操作只攔截遊戲實際使用的按鍵；使用方向鍵時適當呼叫 `event.preventDefault()`，避免頁面意外捲動。
 - 行動裝置體驗是必要考量，不要只把桌面版縮小。設計版面時須考慮直向與橫向、小螢幕空間、觸控操作與可讀性；觸控目標應易於點擊，互動不可只依賴 hover 或鍵盤。
@@ -55,7 +61,7 @@ docs: clarify local development steps
 
 ## 測試與自我檢查
 
-目前 Repository 沒有設定自動化測試或建置指令。請使用上方的本機伺服器，在瀏覽器實際檢查變更；不要為了執行測試而額外引入套件或建置工具。
+目前 Repository 沒有設定建置指令，僅提供輕量煙霧測試腳本（`.github/scripts/smoke_test.py`）。請使用上方的本機伺服器，在瀏覽器實際檢查變更；不要為了執行測試而額外引入前端套件或建置工具。
 
 依變更內容檢查以下項目：
 
@@ -77,4 +83,4 @@ docs: clarify local development steps
 - 尚未驗證的項目或已知限制（若有）
 - UI 變更的截圖或短片（若有助於理解）；行動版介面變更請盡量附上手機尺寸畫面
 
-若變更涉及遊戲規則、操作方式或平台共用行為，請在說明中交代預期行為與使用者可見的影響。維護者可能會要求補充說明或調整，感謝你一同讓 Mini Arcade 更好維護。
+若變更涉及遊戲規則、操作方式或平台共用行為，請在說明中交代預期行為與使用者可見的影響。維護者可能會要求補充說明或調整，感謝你一同讓 Honeycat Arcade 更好維護。

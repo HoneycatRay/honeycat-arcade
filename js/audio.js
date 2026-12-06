@@ -1,5 +1,5 @@
 /**
- * Mini Arcade
+ * Honeycat Arcade
  * Web Audio Engine
  *
  * 使用瀏覽器原生 Web Audio API 合成離線平台音效：
