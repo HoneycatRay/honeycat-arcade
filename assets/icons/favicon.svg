@@ -1,18 +1,32 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-    <defs>
-        <linearGradient id="tile" x1="10" y1="8" x2="54" y2="58" gradientUnits="userSpaceOnUse">
-            <stop stop-color="#7773e8"/>
-            <stop offset="1" stop-color="#4743b8"/>
-        </linearGradient>
-        <linearGradient id="deck" x1="17" y1="28" x2="47" y2="51" gradientUnits="userSpaceOnUse">
-            <stop stop-color="#fff"/>
-            <stop offset="1" stop-color="#dce2ff"/>
-        </linearGradient>
-    </defs>
-    <rect x="5" y="5" width="54" height="54" rx="16" fill="url(#tile)"/>
-    <path d="m14 31 18-9 18 9v11L32 51l-18-9z" fill="url(#deck)"/>
-    <path d="m14 31 18 9v11l-18-9z" fill="#c5cbff"/>
-    <path d="m32 40 18-9v11l-18 9z" fill="#a9b2f5"/>
-    <path d="m23 31 9-4.5 9 4.5-9 4.5z" fill="#6b67d8"/>
-    <circle cx="32" cy="31" r="2.2" fill="#fff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Honeycat Arcade">
+  <style>
+    .hc-fav-head { fill: #FBB034; stroke: #D97706; stroke-width: 2; stroke-linejoin: round; }
+    .hc-fav-ear { fill: #D97706; opacity: 0.55; }
+    .hc-fav-visor { fill: #1D1D1F; }
+    .hc-fav-drip { fill: #FFD966; }
+    .hc-fav-dpad { fill: #FFE48F; }
+    .hc-fav-btn-a { fill: #FFE48F; }
+    .hc-fav-btn-b { fill: #FF8A65; }
+    .hc-fav-nose { fill: #92400E; }
+    @media (prefers-color-scheme: dark) {
+      .hc-fav-head { fill: #FEC54B; stroke: #FFE699; stroke-width: 1.5; }
+      .hc-fav-ear { fill: #B45309; opacity: 0.5; }
+      .hc-fav-visor { fill: #111113; }
+      .hc-fav-drip { fill: #FFF2B8; }
+      .hc-fav-dpad { fill: #FFF2B8; }
+      .hc-fav-btn-a { fill: #FFF2B8; }
+      .hc-fav-btn-b { fill: #FF9473; }
+      .hc-fav-nose { fill: #78350F; }
+    }
+  </style>
+  <path class="hc-fav-head" d="M10 23 L7.8 9.2 C7.4 6.4 10.6 4.6 13 6.3 L23.5 14 C26.2 13.3 29.1 13 32 13 C34.9 13 37.8 13.3 40.5 14 L51 6.3 C53.4 4.6 56.6 6.4 56.2 9.2 L54 23 C55.9 26 57 29.6 57 33.5 L57 41 C57 50.4 49.4 58 40 58 L24 58 C14.6 58 7 50.4 7 41 L7 33.5 C7 29.6 8.1 26 10 23 Z"/>
+  <path class="hc-fav-ear" d="M12.5 19.5 L11.5 11.4 C11.4 10.4 12.5 9.8 13.3 10.4 L19.6 15.1 Z"/>
+  <path class="hc-fav-ear" d="M51.5 19.5 L52.5 11.4 C52.6 10.4 51.5 9.8 50.7 10.4 L44.4 15.1 Z"/>
+  <rect class="hc-fav-visor" x="13" y="26" width="38" height="21" rx="8.5"/>
+  <path class="hc-fav-drip" d="M24.8 25.9 L39.2 25.9 C37.4 25.9 36.3 26.9 35.8 28.5 C35.1 30.6 32.1 31.3 30.8 29.4 C30 28.2 28.7 28 27.9 29 C27 30.1 25.4 29.7 25.2 28.2 C25.1 26.9 24.8 25.9 24.8 25.9 Z"/>
+  <rect class="hc-fav-dpad" x="18.5" y="34.8" width="10.4" height="3.4" rx="1.7"/>
+  <rect class="hc-fav-dpad" x="22" y="31.3" width="3.4" height="10.4" rx="1.7"/>
+  <circle class="hc-fav-btn-b" cx="38.5" cy="39" r="2.8"/>
+  <circle class="hc-fav-btn-a" cx="44" cy="34.2" r="2.8"/>
+  <polygon class="hc-fav-nose" points="32,49.8 34.6,51.3 34.6,54 32,55.5 29.4,54 29.4,51.3"/>
 </svg>
