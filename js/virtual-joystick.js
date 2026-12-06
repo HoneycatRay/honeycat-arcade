@@ -1,5 +1,5 @@
 /**
- * Mini Arcade
+ * Honeycat Arcade
  * Shared Analog Virtual Joystick Component
  *
  * 平台可選用的共用類比虛擬搖桿元件（優先支援觸控與觸控筆裝置，不要求桌面滑鼠輸入）。

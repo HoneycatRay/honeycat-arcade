@@ -1,5 +1,5 @@
 /**
- * Mini Arcade
+ * Honeycat Arcade
  * Application Core
  *
  * 平台核心：
@@ -131,9 +131,9 @@
     let currentGameIsOver = false;
     let pausedByInstructions = false;
 
-    const SORT_MODE_SETTING = "miniArcade_gameSortMode";
-    const SORT_DIRECTION_SETTING_PREFIX =
-        "miniArcade_gameSortDirection_";
+    const THEME_SETTING = "theme";
+    const SORT_MODE_SETTING = "sortMode";
+    const SORT_DIRECTION_SETTING_PREFIX = "sortDirection:";
     const SORT_MODES = ["recent", "name", "category"];
 
     let sortMode =
@@ -372,7 +372,7 @@
 
         if (!selectedOption) {
             console.error(
-                "Mini Arcade：找不到對應的遊戲排序選項。",
+                "Honeycat Arcade：找不到對應的遊戲排序選項。",
                 sortMode
             );
             return;
@@ -518,7 +518,7 @@
 
         if (!game || typeof game.launch !== "function") {
             console.error(
-                "Mini Arcade：無法啟動遊戲。",
+                "Honeycat Arcade：無法啟動遊戲。",
                 game
             );
 
@@ -932,7 +932,7 @@
 
         const savedTheme =
             MiniArcadeStorage.getSetting(
-                "miniArcade_theme"
+                THEME_SETTING
             );
 
         if (
@@ -963,7 +963,7 @@
             theme;
 
         MiniArcadeStorage.setSetting(
-            "miniArcade_theme",
+            THEME_SETTING,
             theme
         );
 
@@ -1084,7 +1084,7 @@
 
                 if (typeof exitFullscreen !== "function") {
                     console.warn(
-                        "Mini Arcade：此瀏覽器不支援退出全螢幕。"
+                        "Honeycat Arcade：此瀏覽器不支援退出全螢幕。"
                     );
 
                     return;
@@ -1100,7 +1100,7 @@
 
                 if (typeof requestFullscreen !== "function") {
                     console.warn(
-                        "Mini Arcade：此瀏覽器不支援全螢幕。"
+                        "Honeycat Arcade：此瀏覽器不支援全螢幕。"
                     );
 
                     return;
@@ -1112,7 +1112,7 @@
         } catch (error) {
 
             console.warn(
-                "Mini Arcade：無法切換全螢幕。",
+                "Honeycat Arcade：無法切換全螢幕。",
                 error
             );
         }
@@ -1128,7 +1128,7 @@
 
             if (typeof exitFullscreen !== "function") {
                 console.warn(
-                    "Mini Arcade：此瀏覽器不支援退出全螢幕。"
+                    "Honeycat Arcade：此瀏覽器不支援退出全螢幕。"
                 );
 
                 return;
@@ -1138,7 +1138,7 @@
                 await exitFullscreen.call(document);
             } catch (error) {
                 console.warn(
-                    "Mini Arcade：無法退出全螢幕。",
+                    "Honeycat Arcade：無法退出全螢幕。",
                     error
                 );
                 return;
@@ -1379,7 +1379,7 @@
                 .register("./sw.js", { updateViaCache: "none" })
                 .catch(error => {
                     console.warn(
-                        "Mini Arcade：無法註冊 Service Worker。",
+                        "Honeycat Arcade：無法註冊 Service Worker。",
                         error
                     );
                 });
