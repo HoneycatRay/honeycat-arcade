@@ -9,7 +9,7 @@
  */
 
 const CACHE_PREFIX = "mini-arcade-";
-const CACHE_NAME = `${CACHE_PREFIX}v6`;
+const CACHE_NAME = `${CACHE_PREFIX}v7`;
 
 const PRECACHE_ASSETS = [
     "./",
@@ -17,6 +17,9 @@ const PRECACHE_ASSETS = [
     "./suggestion.html",
     "./manifest.json",
     "./assets/icons/favicon.svg",
+    "./assets/icons/logo-app-icon.svg",
+    "./assets/icons/logo-icon-light.svg",
+    "./assets/icons/logo-icon-dark.svg",
     "./css/main.css",
     "./css/virtual-joystick.css",
     "./css/controls.css",
