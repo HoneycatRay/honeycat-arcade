@@ -154,6 +154,25 @@
                 <p>
                     一個可以完全離線遊玩的個人小遊戲平台。
                 </p>
+
+                <div class="hero-actions">
+                    <button
+                        id="continueGameButton"
+                        class="primary-button"
+                        type="button"
+                        hidden
+                    >
+                        繼續遊玩
+                    </button>
+
+                    <button
+                        id="randomGameButton"
+                        class="primary-button"
+                        type="button"
+                    >
+                        隨機開玩
+                    </button>
+                </div>
             </div>
 
         </section>
@@ -249,12 +268,90 @@
 
             </div>
 
+            <div class="library-toolbar">
+
+                <div class="library-search">
+                    <svg
+                        class="library-search-icon"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                    >
+                        <circle cx="11" cy="11" r="7" />
+                        <line x1="20" y1="20" x2="16.2" y2="16.2" />
+                    </svg>
+
+                    <input
+                        id="gameSearchInput"
+                        class="library-search-input"
+                        type="search"
+                        aria-label="搜尋遊戲"
+                        placeholder="搜尋遊戲名稱、介紹或類別…"
+                        autocomplete="off"
+                        spellcheck="false"
+                        enterkeyhint="search"
+                    >
+
+                    <button
+                        id="clearGameSearchButton"
+                        class="search-clear-button"
+                        type="button"
+                        aria-label="清除搜尋"
+                        title="清除搜尋"
+                        hidden
+                    >
+                        ×
+                    </button>
+                </div>
+
+                <div
+                    id="categoryFilterBar"
+                    class="category-filter-bar"
+                    role="group"
+                    aria-label="遊戲分類篩選"
+                ></div>
+
+            </div>
+
 
             <!-- 遊戲卡片會由 JavaScript 自動產生 -->
             <div
                 id="gameGrid"
                 class="game-grid"
             ></div>
+
+            <div
+                id="libraryEmptyState"
+                class="library-empty-state"
+                aria-live="polite"
+                hidden
+            >
+                <p
+                    id="libraryEmptyTitle"
+                    class="library-empty-title"
+                >
+                    找不到符合條件的遊戲
+                </p>
+
+                <p
+                    id="libraryEmptyMessage"
+                    class="library-empty-message"
+                >
+                    試試其他關鍵字，或切換回全部遊戲分類。
+                </p>
+
+                <button
+                    id="resetLibraryFiltersButton"
+                    class="secondary-button"
+                    type="button"
+                >
+                    重置篩選
+                </button>
+            </div>
 
         </section>
 
