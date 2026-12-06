@@ -585,7 +585,7 @@
 
         card.innerHTML = `
             <div class="game-card-icon">
-                ${game.icon}
+                ${escapeHtml(game.icon ?? "")}
             </div>
 
             <div class="game-card-content">
@@ -593,7 +593,7 @@
                 <h3>${escapeHtml(game.name)}</h3>
 
                 <p>
-                    ${game.description}
+                    ${escapeHtml(game.description ?? "")}
                 </p>
 
                 <div class="game-card-footer">

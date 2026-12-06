@@ -256,6 +256,8 @@ button {
 
     padding: 12px 20px;
 
+    border: 1px solid transparent;
+
     border-radius: 999px;
 
     background: var(--accent);
@@ -524,11 +526,6 @@ button {
     margin-top: 28px;
 }
 
-.hero-actions [hidden] {
-
-    display: none;
-}
-
 .hero-actions .primary-button,
 .hero-actions .secondary-button {
 
@@ -543,6 +540,13 @@ button {
     max-width: 100%;
 
     text-align: center;
+}
+
+.hero-actions [hidden],
+.hero-actions .primary-button[hidden],
+.hero-actions .secondary-button[hidden] {
+
+    display: none;
 }
 
 
@@ -919,7 +923,7 @@ button {
 
     border-color: color-mix(
         in srgb,
-        var(--accent) 20%,
+        var(--accent) 22%,
         transparent
     );
 
@@ -929,7 +933,7 @@ button {
         transparent
     );
 
-    color: var(--accent);
+    color: #0056b3;
 
     font-size: 11px;
 
