@@ -4,8 +4,8 @@
     const status = document.getElementById("suggestionStatus");
     const themeButton = document.getElementById("themeButton");
 
-    // Add the Formspree form URL here after creating the form.
-    const formspreeEndpoint = "";
+    // Formspree endpoint for the feedback and suggestion form.
+    const formspreeEndpoint = "https://formspree.io/f/xljnenzj";
 
     function getFormspreeEndpoint(endpoint) {
         if (!endpoint) {
