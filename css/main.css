@@ -114,6 +114,14 @@ button {
     color: inherit;
 
     touch-action: manipulation;
+
+    user-select: none;
+
+    -webkit-user-select: none;
+
+    -webkit-touch-callout: none;
+
+    -webkit-tap-highlight-color: transparent;
 }
 
 .icon-button {
@@ -919,6 +927,46 @@ button {
     display: flex;
 
     flex-direction: column;
+}
+
+.app-header,
+.library-controls,
+.game-card,
+body.modal-open,
+.game-window,
+.game-window * {
+
+    user-select: none;
+
+    -webkit-user-select: none;
+
+    -webkit-touch-callout: none;
+
+    -webkit-tap-highlight-color: transparent;
+}
+
+body.modal-open input,
+body.modal-open textarea,
+body.modal-open select,
+body.modal-open [contenteditable="true"],
+.instructions-window,
+.instructions-window * {
+
+    user-select: text;
+
+    -webkit-user-select: text;
+
+    -webkit-touch-callout: default;
+}
+
+.instructions-window button,
+.instructions-window button * {
+
+    user-select: none;
+
+    -webkit-user-select: none;
+
+    -webkit-touch-callout: none;
 }
 
 

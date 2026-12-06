@@ -564,6 +564,8 @@
             document.activeElement.blur();
         }
 
+        window.getSelection?.()?.removeAllRanges();
+
         currentGameInstance =
             game.launch(
                 gameContainer,
@@ -1298,6 +1300,34 @@
                 }
             }
         );
+
+        /* 遊戲進行中避免手機長按或拖曳誤觸文字選取與系統選單 */
+
+        function isEditableElement(target) {
+            return (
+                target instanceof HTMLElement &&
+                (
+                    target.isContentEditable ||
+                    Boolean(target.closest("input, textarea, select"))
+                )
+            );
+        }
+
+        gameModal.addEventListener("selectstart", event => {
+            if (isEditableElement(event.target)) {
+                return;
+            }
+
+            event.preventDefault();
+        });
+
+        gameContainer.addEventListener("contextmenu", event => {
+            if (isEditableElement(event.target)) {
+                return;
+            }
+
+            event.preventDefault();
+        });
 
         /* 指標點擊按鈕後自動移除焦點，避免後續按鍵亮起焦點框或按空白鍵誤觸 */
 
