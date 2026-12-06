@@ -51,6 +51,7 @@ window.MiniArcadeGames.snake = {
             <li>↑ ↓ ← →：控制方向</li>
             <li>W A S D：控制方向</li>
             <li>空白鍵：暫停 / 繼續</li>
+            <li>手機或平板：在畫布上滑動，或使用下方方向按鈕轉向</li>
         </ul>
 
         <p><strong>遊戲結束</strong></p>
@@ -92,10 +93,15 @@ window.MiniArcadeGames.snake = {
            ========================================= */
 
         const wrapper = document.createElement("div");
+        const touchControls = document.createElement("div");
+        const touchButtonBindings = [];
 
         wrapper.className = "snake-game";
+        touchControls.className = "snake-touch-controls";
+        touchControls.setAttribute("aria-label", "貪吃蛇方向控制");
 
         wrapper.appendChild(canvas);
+        wrapper.appendChild(touchControls);
 
         container.appendChild(wrapper);
 
@@ -134,6 +140,12 @@ window.MiniArcadeGames.snake = {
         let timer = null;
 
         let destroyed = false;
+
+        let activeSwipePointerId = null;
+
+        let swipeStart = null;
+
+        const swipeThreshold = 24;
 
         /* =========================================
            Food
@@ -493,6 +505,165 @@ window.MiniArcadeGames.snake = {
             draw();
         }
 
+        function clearTouchState() {
+            activeSwipePointerId = null;
+            swipeStart = null;
+            touchButtonBindings.forEach(({ button }) => {
+                button.classList.remove("is-pressed");
+            });
+        }
+
+        function setDirectionInput(targetDirection) {
+            if (paused || gameOver || destroyed) {
+                return false;
+            }
+
+            const vectors = {
+                up: { x: 0, y: -1, blockedY: 1 },
+                down: { x: 0, y: 1, blockedY: -1 },
+                left: { x: -1, y: 0, blockedX: 1 },
+                right: { x: 1, y: 0, blockedX: -1 }
+            };
+            const vector = vectors[targetDirection];
+
+            if (!vector) {
+                return false;
+            }
+
+            if (
+                (vector.blockedX !== undefined && direction.x === vector.blockedX) ||
+                (vector.blockedY !== undefined && direction.y === vector.blockedY)
+            ) {
+                api.reportInvalidAction?.();
+                return false;
+            }
+
+            nextDirection = {
+                x: vector.x,
+                y: vector.y
+            };
+            api.reportValidAction?.();
+            return true;
+        }
+
+        function createDirectionButton(label, targetDirection, areaClass, ariaLabel) {
+            const button = document.createElement("button");
+
+            button.className = `snake-control-button ${areaClass}`;
+            button.type = "button";
+            button.textContent = label;
+            button.setAttribute("aria-label", ariaLabel);
+
+            const handlePointerDown = event => {
+                if (event.button !== undefined && event.button !== 0) {
+                    return;
+                }
+
+                event.preventDefault();
+
+                if (event.pointerType === "touch") {
+                    wrapper.classList.add("is-touch");
+                }
+
+                if (paused || gameOver || destroyed) {
+                    return;
+                }
+
+                button.classList.add("is-pressed");
+                setDirectionInput(targetDirection);
+            };
+
+            const handlePointerUp = () => {
+                button.classList.remove("is-pressed");
+            };
+
+            const handleKeyActivate = event => {
+                if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    setDirectionInput(targetDirection);
+                }
+            };
+
+            button.addEventListener("pointerdown", handlePointerDown);
+            button.addEventListener("pointerup", handlePointerUp);
+            button.addEventListener("pointercancel", handlePointerUp);
+            button.addEventListener("lostpointercapture", handlePointerUp);
+            button.addEventListener("keydown", handleKeyActivate);
+
+            touchButtonBindings.push({
+                button,
+                handlePointerDown,
+                handlePointerUp,
+                handleKeyActivate
+            });
+            touchControls.appendChild(button);
+        }
+
+        createDirectionButton("↑", "up", "is-up", "向上移動");
+        createDirectionButton("←", "left", "is-left", "向左移動");
+        createDirectionButton("↓", "down", "is-down", "向下移動");
+        createDirectionButton("→", "right", "is-right", "向右移動");
+
+        function handleCanvasPointerDown(event) {
+            if (event.button !== undefined && event.button !== 0) {
+                return;
+            }
+
+            event.preventDefault();
+
+            if (event.pointerType === "touch") {
+                wrapper.classList.add("is-touch");
+            }
+
+            if (paused || gameOver || destroyed) {
+                return;
+            }
+
+            activeSwipePointerId = event.pointerId;
+            swipeStart = {
+                x: event.clientX,
+                y: event.clientY
+            };
+        }
+
+        function handleCanvasPointerMove(event) {
+            if (
+                event.pointerId !== activeSwipePointerId ||
+                !swipeStart
+            ) {
+                return;
+            }
+
+            event.preventDefault();
+
+            const deltaX = event.clientX - swipeStart.x;
+            const deltaY = event.clientY - swipeStart.y;
+
+            if (Math.max(Math.abs(deltaX), Math.abs(deltaY)) < swipeThreshold) {
+                return;
+            }
+
+            if (Math.abs(deltaX) > Math.abs(deltaY)) {
+                setDirectionInput(deltaX > 0 ? "right" : "left");
+            } else {
+                setDirectionInput(deltaY > 0 ? "down" : "up");
+            }
+
+            swipeStart = {
+                x: event.clientX,
+                y: event.clientY
+            };
+        }
+
+        function handleCanvasPointerEnd(event) {
+            if (event.pointerId !== activeSwipePointerId) {
+                return;
+            }
+
+            activeSwipePointerId = null;
+            swipeStart = null;
+        }
+
         /* =========================================
            Game Over
            ========================================= */
@@ -500,6 +671,8 @@ window.MiniArcadeGames.snake = {
         function endGame() {
 
             gameOver = true;
+
+            clearTouchState();
 
             stopTimer();
 
@@ -519,6 +692,10 @@ window.MiniArcadeGames.snake = {
             }
 
             paused = !paused;
+
+            if (paused) {
+                clearTouchState();
+            }
 
             draw();
         }
@@ -571,17 +748,7 @@ window.MiniArcadeGames.snake = {
                 key === "arrowup" ||
                 key === "w"
             ) {
-
-                if (direction.y !== 1) {
-
-                    nextDirection = {
-                        x: 0,
-                        y: -1
-                    };
-                    api.reportValidAction?.();
-                } else {
-                    api.reportInvalidAction?.();
-                }
+                setDirectionInput("up");
             }
 
             /* 下 */
@@ -590,17 +757,7 @@ window.MiniArcadeGames.snake = {
                 key === "arrowdown" ||
                 key === "s"
             ) {
-
-                if (direction.y !== -1) {
-
-                    nextDirection = {
-                        x: 0,
-                        y: 1
-                    };
-                    api.reportValidAction?.();
-                } else {
-                    api.reportInvalidAction?.();
-                }
+                setDirectionInput("down");
             }
 
             /* 左 */
@@ -609,17 +766,7 @@ window.MiniArcadeGames.snake = {
                 key === "arrowleft" ||
                 key === "a"
             ) {
-
-                if (direction.x !== 1) {
-
-                    nextDirection = {
-                        x: -1,
-                        y: 0
-                    };
-                    api.reportValidAction?.();
-                } else {
-                    api.reportInvalidAction?.();
-                }
+                setDirectionInput("left");
             }
 
             /* 右 */
@@ -628,17 +775,7 @@ window.MiniArcadeGames.snake = {
                 key === "arrowright" ||
                 key === "d"
             ) {
-
-                if (direction.x !== -1) {
-
-                    nextDirection = {
-                        x: 1,
-                        y: 0
-                    };
-                    api.reportValidAction?.();
-                } else {
-                    api.reportInvalidAction?.();
-                }
+                setDirectionInput("right");
             }
         }
 
@@ -670,6 +807,10 @@ window.MiniArcadeGames.snake = {
            Destroy
            ========================================= */
 
+        function handleWindowBlur() {
+            clearTouchState();
+        }
+
         function destroy() {
 
             if (destroyed) {
@@ -678,11 +819,62 @@ window.MiniArcadeGames.snake = {
 
             destroyed = true;
 
+            clearTouchState();
+
             stopTimer();
 
             document.removeEventListener(
                 "keydown",
                 handleKeyDown
+            );
+
+            window.removeEventListener(
+                "blur",
+                handleWindowBlur
+            );
+
+            canvas.removeEventListener(
+                "pointerdown",
+                handleCanvasPointerDown
+            );
+
+            canvas.removeEventListener(
+                "pointermove",
+                handleCanvasPointerMove
+            );
+
+            canvas.removeEventListener(
+                "pointerup",
+                handleCanvasPointerEnd
+            );
+
+            canvas.removeEventListener(
+                "pointercancel",
+                handleCanvasPointerEnd
+            );
+
+            touchButtonBindings.forEach(
+                ({
+                    button,
+                    handlePointerDown,
+                    handlePointerUp,
+                    handleKeyActivate
+                }) => {
+                    button.removeEventListener(
+                        "pointerdown",
+                        handlePointerDown
+                    );
+                    button.removeEventListener("pointerup", handlePointerUp);
+                    button.removeEventListener(
+                        "pointercancel",
+                        handlePointerUp
+                    );
+                    button.removeEventListener(
+                        "lostpointercapture",
+                        handlePointerUp
+                    );
+                    button.removeEventListener("keydown", handleKeyActivate);
+                }
             );
         }
 
@@ -693,6 +885,31 @@ window.MiniArcadeGames.snake = {
         document.addEventListener(
             "keydown",
             handleKeyDown
+        );
+
+        window.addEventListener(
+            "blur",
+            handleWindowBlur
+        );
+
+        canvas.addEventListener(
+            "pointerdown",
+            handleCanvasPointerDown
+        );
+
+        canvas.addEventListener(
+            "pointermove",
+            handleCanvasPointerMove
+        );
+
+        canvas.addEventListener(
+            "pointerup",
+            handleCanvasPointerEnd
+        );
+
+        canvas.addEventListener(
+            "pointercancel",
+            handleCanvasPointerEnd
         );
 
         /* =========================================
@@ -713,6 +930,7 @@ window.MiniArcadeGames.snake = {
 
         return {
             togglePause,
+            isPaused: () => paused,
             refresh: draw,
             destroy
         };

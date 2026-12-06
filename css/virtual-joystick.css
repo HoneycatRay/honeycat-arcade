@@ -1,0 +1,104 @@
+/**
+ * Mini Arcade
+ * Shared Analog Virtual Joystick Styles
+ */
+
+.virtual-joystick {
+    --virtual-joystick-size: 96px;
+    --virtual-joystick-knob-size: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+}
+
+.virtual-joystick.is-disabled {
+    opacity: 0.55;
+}
+
+.virtual-joystick-base {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--virtual-joystick-size);
+    height: var(--virtual-joystick-size);
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    background: var(--surface);
+    box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.08);
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    transition: border-color 120ms ease;
+}
+
+.virtual-joystick-base.is-active {
+    border-color: var(--accent);
+    transition: none;
+}
+
+.virtual-joystick-hint {
+    position: absolute;
+    color: var(--text-tertiary);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
+    pointer-events: none;
+}
+
+.virtual-joystick-hint.is-left {
+    left: 8px;
+}
+
+.virtual-joystick-hint.is-right {
+    right: 8px;
+}
+
+.virtual-joystick-hint.is-up {
+    top: 6px;
+}
+
+.virtual-joystick-hint.is-down {
+    bottom: 6px;
+}
+
+.virtual-joystick-knob {
+    width: var(--virtual-joystick-knob-size);
+    height: var(--virtual-joystick-knob-size);
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    background: var(--surface-solid);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+    pointer-events: none;
+    will-change: transform;
+    transform: translate3d(0px, 0px, 0px);
+    transition:
+        transform 120ms ease,
+        background-color 120ms ease,
+        border-color 120ms ease;
+}
+
+.virtual-joystick-base.is-active .virtual-joystick-knob {
+    border-color: var(--accent);
+    background: var(--accent);
+    transition: none;
+}
+
+@media (max-width: 600px) {
+    .virtual-joystick {
+        --virtual-joystick-size: 86px;
+        --virtual-joystick-knob-size: 40px;
+    }
+}
+
+@media (max-height: 560px) {
+    .virtual-joystick {
+        --virtual-joystick-size: 72px;
+        --virtual-joystick-knob-size: 34px;
+    }
+}

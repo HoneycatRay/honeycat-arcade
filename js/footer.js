@@ -5,8 +5,14 @@
         return;
     }
 
-    footer.setAttribute("role", "contentinfo");
     footer.setAttribute("aria-label", "頁尾");
+    const isSuggestionPage = /\/suggestion\.html$/i.test(
+        window.location.pathname
+    );
+    const suggestionLinkAttr = isSuggestionPage
+        ? ' aria-current="page"'
+        : "";
+
     footer.innerHTML = `
         <div class="site-footer__main">
             <div class="site-footer__container">
@@ -19,8 +25,8 @@
                             </button>
                         </h2>
                         <ul class="footer-col__list" id="footer-links-visit">
-                            <li><a href="https://sites.google.com/view/honeycatray">個人網站</a></li>
-                            <li><a href="suggestion.html">建議</a></li>
+                            <li><a href="https://sites.google.com/view/honeycatray" target="_blank" rel="noopener noreferrer">個人網站</a></li>
+                            <li><a href="suggestion.html"${suggestionLinkAttr}>建議</a></li>
                         </ul>
                     </section>
                     <section class="footer-col">
@@ -31,8 +37,8 @@
                             </button>
                         </h2>
                         <ul class="footer-col__list" id="footer-links-about">
-                            <li><a href="https://sites.google.com/view/honeycatray/program/mini-arcade">專案介紹</a></li>
-                            <li><a href="https://github.com/HoneycatRay/mini-arcade">本專案 GitHub</a></li>
+                            <li><a href="https://sites.google.com/view/honeycatray/program/mini-arcade" target="_blank" rel="noopener noreferrer">專案介紹</a></li>
+                            <li><a href="https://github.com/HoneycatRay/mini-arcade" target="_blank" rel="noopener noreferrer">本專案 GitHub</a></li>
                         </ul>
                     </section>
                 </nav>
@@ -73,7 +79,6 @@
                 button.setAttribute("aria-expanded", "true");
                 button.tabIndex = -1;
                 panel.hidden = false;
-                column.classList.add("is-open");
                 return;
             }
 

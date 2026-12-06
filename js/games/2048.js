@@ -31,7 +31,7 @@ window.MiniArcadeGames.game2048 = {
         <ul>
             <li>↑ ↓ ← → 或 W A S D：移動方塊</li>
             <li>空白鍵：暫停 / 繼續</li>
-            <li>手機或平板：在棋盤上滑動</li>
+            <li>手機或平板：在棋盤上滑動，或使用輔助方向鍵移動</li>
         </ul>
 
         <p>
@@ -48,8 +48,10 @@ window.MiniArcadeGames.game2048 = {
         ).matches;
         const boardElement = document.createElement("div");
         const statusElement = document.createElement("p");
+        const controlsElement = document.createElement("div");
         const wrapper = document.createElement("section");
         const cells = [];
+        const controlBindings = [];
 
         wrapper.className = "game-2048";
         boardElement.className = "board-2048";
@@ -59,6 +61,9 @@ window.MiniArcadeGames.game2048 = {
         statusElement.className = "game-2048-status";
         statusElement.setAttribute("aria-live", "polite");
         statusElement.textContent = "使用方向鍵、WASD 或滑動棋盤移動";
+
+        controlsElement.className = "game-2048-controls";
+        controlsElement.setAttribute("aria-label", "2048 輔助方向控制");
 
         for (let index = 0; index < boardSize * boardSize; index++) {
             const cell = document.createElement("div");
@@ -71,6 +76,7 @@ window.MiniArcadeGames.game2048 = {
 
         wrapper.appendChild(statusElement);
         wrapper.appendChild(boardElement);
+        wrapper.appendChild(controlsElement);
         container.appendChild(wrapper);
 
         let board = createEmptyBoard();
@@ -80,7 +86,74 @@ window.MiniArcadeGames.game2048 = {
         let hasWon = false;
         let destroyed = false;
         let pointerStart = null;
+        let activePointerId = null;
         const tileAnimations = new Map();
+
+        function clearPointerState() {
+            pointerStart = null;
+            activePointerId = null;
+            controlBindings.forEach(({ button }) => {
+                button.classList.remove("is-pressed");
+            });
+        }
+
+        function createDirectionButton(label, direction, areaClass, ariaLabel) {
+            const button = document.createElement("button");
+
+            button.className = `game-2048-control-button ${areaClass}`;
+            button.type = "button";
+            button.textContent = label;
+            button.setAttribute("aria-label", ariaLabel);
+
+            const handleButtonPointerDown = event => {
+                if (event.button !== undefined && event.button !== 0) {
+                    return;
+                }
+
+                event.preventDefault();
+
+                if (event.pointerType === "touch") {
+                    wrapper.classList.add("is-touch");
+                }
+
+                if (paused || gameOver || destroyed) {
+                    return;
+                }
+
+                button.classList.add("is-pressed");
+                slide(direction);
+            };
+
+            const handleButtonPointerUp = () => {
+                button.classList.remove("is-pressed");
+            };
+
+            const handleButtonKeyDown = event => {
+                if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    slide(direction);
+                }
+            };
+
+            button.addEventListener("pointerdown", handleButtonPointerDown);
+            button.addEventListener("pointerup", handleButtonPointerUp);
+            button.addEventListener("pointercancel", handleButtonPointerUp);
+            button.addEventListener("lostpointercapture", handleButtonPointerUp);
+            button.addEventListener("keydown", handleButtonKeyDown);
+
+            controlBindings.push({
+                button,
+                handleButtonPointerDown,
+                handleButtonPointerUp,
+                handleButtonKeyDown
+            });
+            controlsElement.appendChild(button);
+        }
+
+        createDirectionButton("↑", "up", "is-up", "向上滑動方塊");
+        createDirectionButton("←", "left", "is-left", "向左滑動方塊");
+        createDirectionButton("↓", "down", "is-down", "向下滑動方塊");
+        createDirectionButton("→", "right", "is-right", "向右滑動方塊");
 
         function createEmptyBoard() {
             return Array.from(
@@ -349,6 +422,7 @@ window.MiniArcadeGames.game2048 = {
 
         function finishGame() {
             gameOver = true;
+            clearPointerState();
             statusElement.textContent =
                 `遊戲結束，最終分數 ${score}。按 WASD 重新開始。`;
             api.recordScore(score);
@@ -360,6 +434,11 @@ window.MiniArcadeGames.game2048 = {
             }
 
             paused = !paused;
+
+            if (paused) {
+                clearPointerState();
+            }
+
             statusElement.textContent = paused
                 ? "已暫停"
                 : hasWon
@@ -399,6 +478,20 @@ window.MiniArcadeGames.game2048 = {
         }
 
         function handlePointerDown(event) {
+            if (
+                paused ||
+                gameOver ||
+                destroyed ||
+                (event.button !== undefined && event.button !== 0)
+            ) {
+                return;
+            }
+
+            event.preventDefault();
+            if (event.pointerType === "touch") {
+                wrapper.classList.add("is-touch");
+            }
+            activePointerId = event.pointerId;
             pointerStart = {
                 x: event.clientX,
                 y: event.clientY
@@ -406,13 +499,13 @@ window.MiniArcadeGames.game2048 = {
         }
 
         function handlePointerUp(event) {
-            if (!pointerStart) {
+            if (!pointerStart || event.pointerId !== activePointerId) {
                 return;
             }
 
             const deltaX = event.clientX - pointerStart.x;
             const deltaY = event.clientY - pointerStart.y;
-            pointerStart = null;
+            clearPointerState();
 
             if (Math.max(Math.abs(deltaX), Math.abs(deltaY)) < 24) {
                 return;
@@ -425,8 +518,14 @@ window.MiniArcadeGames.game2048 = {
             }
         }
 
-        function handlePointerCancel() {
-            pointerStart = null;
+        function handlePointerCancel(event) {
+            if (event.pointerId === activePointerId) {
+                clearPointerState();
+            }
+        }
+
+        function handleWindowBlur() {
+            clearPointerState();
         }
 
         function destroy() {
@@ -435,8 +534,10 @@ window.MiniArcadeGames.game2048 = {
             }
 
             destroyed = true;
+            clearPointerState();
             cancelTileAnimations();
             document.removeEventListener("keydown", handleKeyDown);
+            window.removeEventListener("blur", handleWindowBlur);
             boardElement.removeEventListener(
                 "pointerdown",
                 handlePointerDown
@@ -449,9 +550,39 @@ window.MiniArcadeGames.game2048 = {
                 "pointercancel",
                 handlePointerCancel
             );
+            controlBindings.forEach(
+                ({
+                    button,
+                    handleButtonPointerDown,
+                    handleButtonPointerUp,
+                    handleButtonKeyDown
+                }) => {
+                    button.removeEventListener(
+                        "pointerdown",
+                        handleButtonPointerDown
+                    );
+                    button.removeEventListener(
+                        "pointerup",
+                        handleButtonPointerUp
+                    );
+                    button.removeEventListener(
+                        "pointercancel",
+                        handleButtonPointerUp
+                    );
+                    button.removeEventListener(
+                        "lostpointercapture",
+                        handleButtonPointerUp
+                    );
+                    button.removeEventListener(
+                        "keydown",
+                        handleButtonKeyDown
+                    );
+                }
+            );
         }
 
         document.addEventListener("keydown", handleKeyDown);
+        window.addEventListener("blur", handleWindowBlur);
         boardElement.addEventListener("pointerdown", handlePointerDown);
         boardElement.addEventListener("pointerup", handlePointerUp);
         boardElement.addEventListener("pointercancel", handlePointerCancel);
@@ -463,6 +594,7 @@ window.MiniArcadeGames.game2048 = {
 
         return {
             togglePause,
+            isPaused: () => paused,
             destroy
         };
     }

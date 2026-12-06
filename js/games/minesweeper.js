@@ -30,7 +30,7 @@ window.MiniArcadeGames.minesweeper = {
 
         <ul>
             <li>點擊格子：翻開格子</li>
-            <li>右鍵，或開啟「標記地雷」後點擊：插旗 / 取消旗標</li>
+            <li>右鍵、手機／平板長按格子，或切換「模式：插旗」後點擊：插旗 / 取消旗標</li>
             <li>方向鍵：移動焦點；Enter / 空白鍵：操作焦點格</li>
             <li>使用上方暫停按鈕可暫停計時與操作</li>
         </ul>
@@ -68,6 +68,9 @@ window.MiniArcadeGames.minesweeper = {
 
         const wrapper = document.createElement("section");
         const toolbar = document.createElement("div");
+        const toolbarMeta = document.createElement("div");
+        const difficultyField = document.createElement("div");
+        const toolbarMode = document.createElement("div");
         const difficultyLabel = document.createElement("label");
         const difficultySelect = document.createElement("select");
         const flagButton = document.createElement("button");
@@ -79,6 +82,9 @@ window.MiniArcadeGames.minesweeper = {
 
         wrapper.className = "minesweeper-game";
         toolbar.className = "minesweeper-toolbar";
+        toolbarMeta.className = "minesweeper-toolbar-meta";
+        difficultyField.className = "minesweeper-difficulty-field";
+        toolbarMode.className = "minesweeper-toolbar-mode";
 
         difficultyLabel.className = "minesweeper-difficulty-label";
         difficultyLabel.textContent = "難度";
@@ -99,7 +105,7 @@ window.MiniArcadeGames.minesweeper = {
 
         flagButton.className = "secondary-button minesweeper-flag-toggle";
         flagButton.type = "button";
-        flagButton.textContent = "標記地雷：關";
+        flagButton.textContent = "模式：翻開";
         flagButton.setAttribute("aria-pressed", "false");
 
         mineCounter.className = "minesweeper-mine-counter";
@@ -116,11 +122,14 @@ window.MiniArcadeGames.minesweeper = {
         statusElement.setAttribute("aria-live", "polite");
         statusElement.textContent = "翻開安全格，並留意周圍的數字。";
 
-        toolbar.appendChild(difficultyLabel);
-        toolbar.appendChild(difficultySelect);
-        toolbar.appendChild(flagButton);
-        toolbar.appendChild(mineCounter);
-        toolbar.appendChild(timerDisplay);
+        difficultyField.appendChild(difficultyLabel);
+        difficultyField.appendChild(difficultySelect);
+        toolbarMeta.appendChild(difficultyField);
+        toolbarMeta.appendChild(mineCounter);
+        toolbarMeta.appendChild(timerDisplay);
+        toolbarMode.appendChild(flagButton);
+        toolbar.appendChild(toolbarMeta);
+        toolbar.appendChild(toolbarMode);
         wrapper.appendChild(toolbar);
         wrapper.appendChild(boardElement);
         wrapper.appendChild(statusElement);
@@ -139,6 +148,22 @@ window.MiniArcadeGames.minesweeper = {
         let startedAt = null;
         let pausedAt = null;
         let pausedDuration = 0;
+        let longPressTimer = null;
+        let longPressPointerId = null;
+        let longPressStart = null;
+        let suppressNextClick = false;
+        const longPressDuration = 420;
+        const longPressMoveThreshold = 12;
+
+        function clearLongPress() {
+            if (longPressTimer !== null) {
+                window.clearTimeout(longPressTimer);
+                longPressTimer = null;
+            }
+
+            longPressPointerId = null;
+            longPressStart = null;
+        }
 
         function createCells() {
             cells.length = 0;
@@ -360,8 +385,8 @@ window.MiniArcadeGames.minesweeper = {
             );
 
             flagButton.textContent = flagMode
-                ? "標記地雷：開"
-                : "標記地雷：關";
+                ? "模式：插旗 ⚑"
+                : "模式：翻開";
             flagButton.setAttribute(
                 "aria-pressed",
                 String(flagMode)
@@ -480,6 +505,7 @@ window.MiniArcadeGames.minesweeper = {
             }
 
             gameOver = true;
+            clearLongPress();
             stopTimer();
 
             let finalScore = revealedSafeCount * 10;
@@ -510,6 +536,7 @@ window.MiniArcadeGames.minesweeper = {
             }
 
             paused = !paused;
+            clearLongPress();
 
             if (paused && startedAt !== null) {
                 pausedAt = Date.now();
@@ -537,6 +564,12 @@ window.MiniArcadeGames.minesweeper = {
         }
 
         function handleBoardClick(event) {
+            if (suppressNextClick) {
+                suppressNextClick = false;
+                event.preventDefault();
+                return;
+            }
+
             const index = getCellIndex(event.target);
 
             if (index === null) {
@@ -550,6 +583,74 @@ window.MiniArcadeGames.minesweeper = {
             } else {
                 revealCell(index);
             }
+        }
+
+        function handleBoardPointerDown(event) {
+            if (
+                paused ||
+                gameOver ||
+                destroyed ||
+                event.pointerType !== "touch" ||
+                (event.button !== undefined && event.button !== 0)
+            ) {
+                return;
+            }
+
+            const index = getCellIndex(event.target);
+
+            if (index === null || board[index].isRevealed) {
+                return;
+            }
+
+            clearLongPress();
+            suppressNextClick = false;
+            longPressPointerId = event.pointerId;
+            longPressStart = {
+                x: event.clientX,
+                y: event.clientY
+            };
+            longPressTimer = window.setTimeout(() => {
+                longPressTimer = null;
+                longPressPointerId = null;
+                longPressStart = null;
+
+                if (paused || gameOver || destroyed) {
+                    return;
+                }
+
+                suppressNextClick = true;
+                activeCellIndex = index;
+                toggleFlag(index);
+            }, longPressDuration);
+        }
+
+        function handleBoardPointerMove(event) {
+            if (
+                event.pointerId !== longPressPointerId ||
+                !longPressStart
+            ) {
+                return;
+            }
+
+            const distance = Math.hypot(
+                event.clientX - longPressStart.x,
+                event.clientY - longPressStart.y
+            );
+
+            if (distance > longPressMoveThreshold) {
+                clearLongPress();
+            }
+        }
+
+        function handleBoardPointerEnd(event) {
+            if (event.pointerId === longPressPointerId) {
+                clearLongPress();
+            }
+        }
+
+        function handleWindowBlur() {
+            clearLongPress();
+            suppressNextClick = false;
         }
 
         function handleContextMenu(event) {
@@ -615,6 +716,8 @@ window.MiniArcadeGames.minesweeper = {
         }
 
         function resetForDifficulty() {
+            clearLongPress();
+            suppressNextClick = false;
             stopTimer();
             boardRows = difficulties[difficulty].rows;
             boardColumns = difficulties[difficulty].columns;
@@ -654,7 +757,10 @@ window.MiniArcadeGames.minesweeper = {
             }
 
             destroyed = true;
+            clearLongPress();
+            suppressNextClick = false;
             stopTimer();
+            window.removeEventListener("blur", handleWindowBlur);
             flagButton.removeEventListener(
                 "click",
                 handleFlagButtonClick
@@ -668,6 +774,22 @@ window.MiniArcadeGames.minesweeper = {
                 handleBoardClick
             );
             boardElement.removeEventListener(
+                "pointerdown",
+                handleBoardPointerDown
+            );
+            boardElement.removeEventListener(
+                "pointermove",
+                handleBoardPointerMove
+            );
+            boardElement.removeEventListener(
+                "pointerup",
+                handleBoardPointerEnd
+            );
+            boardElement.removeEventListener(
+                "pointercancel",
+                handleBoardPointerEnd
+            );
+            boardElement.removeEventListener(
                 "contextmenu",
                 handleContextMenu
             );
@@ -677,6 +799,7 @@ window.MiniArcadeGames.minesweeper = {
             );
         }
 
+        window.addEventListener("blur", handleWindowBlur);
         flagButton.addEventListener(
             "click",
             handleFlagButtonClick
@@ -688,6 +811,22 @@ window.MiniArcadeGames.minesweeper = {
         boardElement.addEventListener(
             "click",
             handleBoardClick
+        );
+        boardElement.addEventListener(
+            "pointerdown",
+            handleBoardPointerDown
+        );
+        boardElement.addEventListener(
+            "pointermove",
+            handleBoardPointerMove
+        );
+        boardElement.addEventListener(
+            "pointerup",
+            handleBoardPointerEnd
+        );
+        boardElement.addEventListener(
+            "pointercancel",
+            handleBoardPointerEnd
         );
         boardElement.addEventListener(
             "contextmenu",
@@ -705,6 +844,7 @@ window.MiniArcadeGames.minesweeper = {
 
         return {
             togglePause,
+            isPaused: () => paused,
             destroy
         };
     }

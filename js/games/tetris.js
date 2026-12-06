@@ -38,7 +38,9 @@ window.MiniArcadeGames.tetris = {
         </ul>
 
         <p>
-            手機或平板可使用棋盤下方的操作按鈕。
+            手機或平板可使用分組觸控按鈕（直向位於棋盤下方，橫向分布於畫面左右兩側）：
+            方向區採上排「←／→」、下排「↓ 軟降」排列且支援長按連發；
+            動作區採上排「↶ 左轉／↻ 右轉」、下排「⤓ 落底」排列。
             每次消除一至四列分別得 100、300、500、800 分，
             分數會隨等級提升。簡單、普通、困難會調整方塊下落速度；
             切換難度會重新開始本局。
@@ -268,6 +270,8 @@ window.MiniArcadeGames.tetris = {
         const keyBindingsPanel = document.createElement("div");
         const statusElement = document.createElement("p");
         const controls = document.createElement("div");
+        const directionGroup = document.createElement("div");
+        const actionGroup = document.createElement("div");
         const controlButtons = [];
 
         wrapper.className = "tetris-game";
@@ -330,6 +334,12 @@ window.MiniArcadeGames.tetris = {
 
         controls.className = "tetris-touch-controls";
         controls.setAttribute("aria-label", "方塊操作");
+        directionGroup.className = "tetris-control-group tetris-control-pad";
+        directionGroup.setAttribute("aria-label", "移動與下落");
+        actionGroup.className = "tetris-control-group tetris-control-actions";
+        actionGroup.setAttribute("aria-label", "旋轉與落底");
+        controls.appendChild(directionGroup);
+        controls.appendChild(actionGroup);
 
         const boardContext = canvas.getContext("2d");
         const nextContext = nextCanvas.getContext("2d");
@@ -571,40 +581,184 @@ window.MiniArcadeGames.tetris = {
             toggleKeyBindings
         );
 
-        function createButton(label, action, accessibleLabel) {
-            const button = document.createElement("button");
+        const activeControlRepeats = new Map();
 
-            button.className = "tetris-control-button";
+        function clearControlRepeat(button) {
+            const repeatState = activeControlRepeats.get(button);
+
+            if (repeatState) {
+                if (repeatState.delayTimer !== null) {
+                    window.clearTimeout(repeatState.delayTimer);
+                }
+
+                if (repeatState.intervalTimer !== null) {
+                    window.clearInterval(repeatState.intervalTimer);
+                }
+
+                activeControlRepeats.delete(button);
+            }
+
+            button.classList.remove("is-pressed");
+        }
+
+        function clearAllControlRepeats() {
+            controlButtons.forEach(({ button }) => {
+                clearControlRepeat(button);
+            });
+        }
+
+        function createButton(
+            group,
+            label,
+            action,
+            accessibleLabel,
+            options = {}
+        ) {
+            const {
+                repeatable = false,
+                isPrimary = false,
+                areaClass = "",
+                subLabel = ""
+            } = options;
+            const button = document.createElement("button");
+            const classNames = ["tetris-control-button"];
+
+            if (isPrimary) {
+                classNames.push("tetris-control-primary");
+            }
+
+            if (areaClass) {
+                classNames.push(areaClass);
+            }
+
+            button.className = classNames.join(" ");
             button.type = "button";
-            button.textContent = label;
             button.setAttribute("aria-label", accessibleLabel);
 
-            const handleClick = () => {
-                if (!paused && !gameOver && !destroyed) {
-                    const actionSucceeded = action();
+            const symbolSpan = document.createElement("span");
+            symbolSpan.className = "tetris-control-symbol";
+            symbolSpan.textContent = label;
+            symbolSpan.setAttribute("aria-hidden", "true");
+            button.appendChild(symbolSpan);
 
-                    if (actionSucceeded !== false) {
-                        api.reportValidAction?.();
-                    } else {
-                        api.reportInvalidAction?.();
-                    }
+            if (subLabel) {
+                const textSpan = document.createElement("span");
+                textSpan.className = "tetris-control-label";
+                textSpan.textContent = subLabel;
+                textSpan.setAttribute("aria-hidden", "true");
+                button.appendChild(textSpan);
+            }
+
+            const triggerAction = () => {
+                if (paused || gameOver || destroyed) {
+                    clearControlRepeat(button);
+                    return;
+                }
+
+                const actionSucceeded = action();
+
+                if (actionSucceeded !== false) {
+                    api.reportValidAction?.();
+                } else {
+                    api.reportInvalidAction?.();
                 }
             };
 
-            button.addEventListener("click", handleClick);
+            const handlePointerDown = event => {
+                if (event.button !== undefined && event.button !== 0) {
+                    return;
+                }
+
+                event.preventDefault();
+
+                if (event.pointerType === "touch") {
+                    wrapper.classList.add("is-touch");
+                }
+
+                if (paused || gameOver || destroyed) {
+                    return;
+                }
+
+                try {
+                    button.setPointerCapture(event.pointerId);
+                } catch {
+                    // Synthetic events without an active pointer may not support capture.
+                }
+
+                clearControlRepeat(button);
+                button.classList.add("is-pressed");
+                triggerAction();
+
+                if (repeatable) {
+                    const repeatState = {
+                        delayTimer: null,
+                        intervalTimer: null
+                    };
+
+                    repeatState.delayTimer = window.setTimeout(() => {
+                        repeatState.delayTimer = null;
+                        repeatState.intervalTimer = window.setInterval(
+                            triggerAction,
+                            85
+                        );
+                    }, 190);
+
+                    activeControlRepeats.set(button, repeatState);
+                }
+            };
+
+            const handlePointerUp = () => {
+                clearControlRepeat(button);
+            };
+
+            const handleKeyActivate = event => {
+                if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    triggerAction();
+                }
+            };
+
+            button.addEventListener("pointerdown", handlePointerDown);
+            button.addEventListener("pointerup", handlePointerUp);
+            button.addEventListener("pointercancel", handlePointerUp);
+            button.addEventListener("lostpointercapture", handlePointerUp);
+            button.addEventListener("keydown", handleKeyActivate);
+
             controlButtons.push({
                 button,
-                handleClick
+                handlePointerDown,
+                handlePointerUp,
+                handleKeyActivate
             });
-            controls.appendChild(button);
+            group.appendChild(button);
         }
 
-        createButton("↶", () => rotatePiece(-1), "逆時針旋轉");
-        createButton("←", () => movePiece(-1, 0), "向左移動");
-        createButton("↓", () => softDrop(), "加速下落");
-        createButton("→", () => movePiece(1, 0), "向右移動");
-        createButton("↻", () => rotatePiece(1), "順時針旋轉");
-        createButton("⤓", () => hardDrop(), "直接落到底");
+        createButton(directionGroup, "←", () => movePiece(-1, 0), "向左移動", {
+            repeatable: true,
+            areaClass: "is-left"
+        });
+        createButton(directionGroup, "→", () => movePiece(1, 0), "向右移動", {
+            repeatable: true,
+            areaClass: "is-right"
+        });
+        createButton(directionGroup, "↓", () => softDrop(), "加速下落", {
+            repeatable: true,
+            areaClass: "is-down",
+            subLabel: "軟降"
+        });
+        createButton(actionGroup, "↶", () => rotatePiece(-1), "逆時針旋轉", {
+            areaClass: "is-rotate-ccw",
+            subLabel: "左轉"
+        });
+        createButton(actionGroup, "↻", () => rotatePiece(1), "順時針旋轉", {
+            areaClass: "is-rotate-cw",
+            subLabel: "右轉"
+        });
+        createButton(actionGroup, "⤓", () => hardDrop(), "直接落到底", {
+            isPrimary: true,
+            areaClass: "is-hard-drop",
+            subLabel: "落底"
+        });
 
         sidebar.appendChild(nextTitle);
         sidebar.appendChild(nextCanvas);
@@ -1080,6 +1234,7 @@ window.MiniArcadeGames.tetris = {
             }
 
             gameOver = true;
+            clearAllControlRepeats();
             stopGravityTimer();
             statusElement.textContent =
                 `遊戲結束，共消除 ${clearedLines} 列。按 A、D 或 ← / → 重玩。`;
@@ -1160,6 +1315,7 @@ window.MiniArcadeGames.tetris = {
             paused = !paused;
 
             if (paused) {
+                clearAllControlRepeats();
                 stopGravityTimer();
                 statusElement.textContent = "已暫停";
             } else {
@@ -1227,12 +1383,23 @@ window.MiniArcadeGames.tetris = {
             }
         }
 
+        function handleWrapperPointerDown(event) {
+            if (event.pointerType === "touch") {
+                wrapper.classList.add("is-touch");
+            }
+        }
+
+        function handleWindowBlur() {
+            clearAllControlRepeats();
+        }
+
         function destroy() {
             if (destroyed) {
                 return;
             }
 
             destroyed = true;
+            clearAllControlRepeats();
             stopGravityTimer();
             keyBindingsToggle.removeEventListener(
                 "click",
@@ -1253,13 +1420,40 @@ window.MiniArcadeGames.tetris = {
                 "keydown",
                 handleKeyDown
             );
+            window.removeEventListener("blur", handleWindowBlur);
+            wrapper.removeEventListener(
+                "pointerdown",
+                handleWrapperPointerDown
+            );
 
-            controlButtons.forEach(({ button, handleClick }) => {
-                button.removeEventListener("click", handleClick);
-            });
+            controlButtons.forEach(
+                ({
+                    button,
+                    handlePointerDown,
+                    handlePointerUp,
+                    handleKeyActivate
+                }) => {
+                    button.removeEventListener(
+                        "pointerdown",
+                        handlePointerDown
+                    );
+                    button.removeEventListener("pointerup", handlePointerUp);
+                    button.removeEventListener(
+                        "pointercancel",
+                        handlePointerUp
+                    );
+                    button.removeEventListener(
+                        "lostpointercapture",
+                        handlePointerUp
+                    );
+                    button.removeEventListener("keydown", handleKeyActivate);
+                }
+            );
         }
 
         document.addEventListener("keydown", handleKeyDown);
+        window.addEventListener("blur", handleWindowBlur);
+        wrapper.addEventListener("pointerdown", handleWrapperPointerDown);
         difficultySelect.addEventListener(
             "change",
             handleDifficultyChange
@@ -1276,6 +1470,7 @@ window.MiniArcadeGames.tetris = {
 
         return {
             togglePause,
+            isPaused: () => paused,
             refresh: draw,
             destroy
         };

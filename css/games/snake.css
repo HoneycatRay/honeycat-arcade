@@ -9,10 +9,13 @@
 
 .snake-game {
     width: 100%;
+    margin: auto;
     display: flex;
+    flex-direction: column;
     justify-content: center;
     align-items: center;
-    padding: 8px;
+    gap: 12px;
+    padding: 4px;
 }
 
 /* =========================================
@@ -23,13 +26,11 @@
     display: block;
 
     width: min(500px, 100%, calc(95vh - 220px));
-
     width: min(500px, 100%, calc(95dvh - 220px));
 
     height: auto;
 
     max-height: calc(95vh - 220px);
-
     max-height: calc(95dvh - 220px);
 
     aspect-ratio: 1 / 1;
@@ -43,6 +44,71 @@
         0 2px 8px rgba(0, 0, 0, 0.06);
 
     touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+}
+
+/* =========================================
+   Touch Controls (Inverted-T D-Pad)
+   ========================================= */
+
+.snake-touch-controls {
+    display: none;
+    flex: 0 0 auto;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-areas:
+        ". up ."
+        "left down right";
+    gap: 7px;
+    width: min(100%, 248px);
+    padding: 6px;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    background: color-mix(in srgb, var(--surface) 72%, transparent);
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.snake-control-button {
+    min-width: 0;
+    min-height: 48px;
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    background: var(--surface-solid);
+    color: var(--text-primary);
+    font-size: 20px;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    transition: transform 80ms ease, background-color 80ms ease, border-color 80ms ease;
+}
+
+.snake-control-button.is-up {
+    grid-area: up;
+}
+
+.snake-control-button.is-left {
+    grid-area: left;
+}
+
+.snake-control-button.is-down {
+    grid-area: down;
+}
+
+.snake-control-button.is-right {
+    grid-area: right;
+}
+
+.snake-control-button.is-pressed,
+.snake-control-button:active {
+    border-color: var(--accent);
+    background: var(--surface);
+    transform: scale(0.95);
 }
 
 /* Dark Mode */
@@ -56,23 +122,151 @@
 }
 
 /* =========================================
-   Small Screen
+   Touch, Tablet & Mobile Visibility
    ========================================= */
 
-@media (max-width: 600px) {
+:where(.snake-game.is-touch) {
+    gap: 10px;
+    padding: 0;
+}
+
+:where(.snake-game.is-touch) .snake-canvas {
+    width: min(460px, 100%, calc(92vh - 300px));
+    width: min(460px, 100%, calc(92dvh - 300px));
+    max-height: calc(92vh - 300px);
+    max-height: calc(92dvh - 300px);
+}
+
+:where(.snake-game.is-touch) .snake-touch-controls {
+    display: grid;
+}
+
+@media (max-width: 900px),
+    (max-height: 560px) and (max-width: 1024px),
+    (hover: none) and (pointer: coarse),
+    (any-pointer: coarse) and (max-width: 1180px) {
     .snake-game {
+        gap: 10px;
         padding: 0;
     }
 
     .snake-canvas {
+        width: min(460px, 100%, calc(92vh - 300px));
+        width: min(460px, 100%, calc(92dvh - 300px));
+        max-height: calc(92vh - 300px);
+        max-height: calc(92dvh - 300px);
+    }
+
+    .snake-touch-controls {
+        display: grid;
+    }
+}
+
+/* =========================================
+   Phone Portrait (<= 600px)
+   ========================================= */
+
+@media (max-width: 600px) {
+    .snake-game {
+        gap: 8px;
+    }
+
+    .snake-canvas {
         border-radius: 18px;
+        width: min(400px, 100%, calc(94vh - 255px));
+        width: min(400px, 100%, calc(94dvh - 255px));
+        max-height: calc(94vh - 255px);
+        max-height: calc(94dvh - 255px);
+    }
 
-        width: min(500px, 100%, calc(95vh - 190px));
+    .snake-touch-controls {
+        width: min(100%, 236px);
+        gap: 6px;
+        padding: 5px;
+    }
 
-        width: min(500px, 100%, calc(95dvh - 190px));
+    .snake-control-button {
+        min-height: 44px;
+        font-size: 19px;
+    }
+}
 
-        max-height: calc(95vh - 190px);
+/* =========================================
+   Short Landscape (e.g. Phone Landscape 844x390)
+   畫布在左、方向鍵在右，方便右手拇指操控
+   ========================================= */
 
-        max-height: calc(95dvh - 190px);
+@media (max-height: 560px) and (min-width: 560px) {
+    .snake-game {
+        flex-direction: row;
+        gap: 20px;
+        padding: 0;
+    }
+
+    .snake-canvas {
+        width: min(260px, 48vw, calc(96vh - 124px));
+        width: min(260px, 48vw, calc(96dvh - 124px));
+        max-height: calc(96vh - 124px);
+        max-height: calc(96dvh - 124px);
+        border-radius: 16px;
+    }
+
+    .snake-touch-controls {
+        width: min(40vw, 212px);
+        gap: 6px;
+        padding: 6px;
+    }
+
+    .snake-control-button {
+        min-height: 44px;
+        font-size: 18px;
+    }
+}
+
+/* =========================================
+   Tablet Landscape Touch (e.g. 1024x768)
+   ========================================= */
+
+@media (min-width: 820px) and (max-width: 1180px) and (min-height: 561px) and (orientation: landscape) and (any-pointer: coarse) {
+    .snake-game {
+        flex-direction: row;
+        gap: 28px;
+    }
+
+    .snake-canvas {
+        width: min(460px, 56vw, calc(92vh - 200px));
+        width: min(460px, 56vw, calc(92dvh - 200px));
+        max-height: calc(92vh - 200px);
+        max-height: calc(92dvh - 200px);
+    }
+
+    .snake-touch-controls {
+        width: min(34vw, 248px);
+    }
+
+    .snake-control-button {
+        min-height: 54px;
+    }
+}
+
+@media (min-width: 820px) and (min-height: 561px) and (orientation: landscape) {
+    :where(.snake-game.is-touch) {
+        flex-direction: row;
+        gap: 28px;
+    }
+
+    :where(.snake-game.is-touch) .snake-canvas {
+        width: min(460px, 56vw, calc(92vh - 200px));
+        width: min(460px, 56vw, calc(92dvh - 200px));
+        max-height: calc(92vh - 200px);
+        max-height: calc(92dvh - 200px);
+    }
+
+    :where(.snake-game.is-touch) .snake-touch-controls {
+        width: min(34vw, 248px);
+    }
+
+    :where(.snake-game.is-touch) .snake-control-button {
+        min-height: 54px;
     }
 }

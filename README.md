@@ -26,6 +26,7 @@ Mini Arcade 目前是一個以「遊戲平台 + 獨立遊戲模組」為核心�
 - 俄羅斯方塊（Tetris）
 - Flappy Sky
 - Drive Ahead
+- 蜂蜜貓打排球（Honeycat Volleyball）
 
 未來計畫延伸的遊戲包括：
 
@@ -53,36 +54,49 @@ Mini Arcade 目前是一個以「遊戲平台 + 獨立遊戲模組」為核心�
 Mini-Arcade/
 ├── index.html
 ├── suggestion.html
+├── manifest.json
+├── sw.js
 ├── README.md
+├── CONTRIBUTING.md
 ├── .gitignore
+├── .github/
+│   ├── scripts/
+│   │   └── smoke_test.py
+│   └── workflows/
+│       └── smoke-test.yml
 ├── assets/
 │   └── icons/
 │       └── favicon.svg
 ├── css/
 │   ├── main.css
+│   ├── controls.css
 │   ├── suggestion.css
+│   ├── virtual-joystick.css
 │   └── games/
 │       ├── 2048.css
 │       ├── drive-ahead.css
 │       ├── flappy-sky.css
+│       ├── honey-cat-volleyball.css
 │       ├── minesweeper.css
 │       ├── snake.css
 │       └── tetris.css
-├── js/
-│   ├── app.js
-│   ├── footer.js
-│   ├── suggestion.js
-│   ├── storage.js
-│   └── games/
-│       ├── 2048.js
-│       ├── drive-ahead.js
-│       ├── flappy-sky.js
-│       ├── minesweeper.js
-│       ├── snake.js
-│       └── tetris.js
-└── assets/
-    ├── icons/
-    └── sounds/
+└── js/
+    ├── app.js
+    ├── audio.js
+    ├── footer.js
+    ├── storage.js
+    ├── suggestion.js
+    ├── virtual-joystick.js
+    ├── utils/
+    │   └── canvas-input.js
+    └── games/
+        ├── 2048.js
+        ├── drive-ahead.js
+        ├── flappy-sky.js
+        ├── honey-cat-volleyball.js
+        ├── minesweeper.js
+        ├── snake.js
+        └── tetris.js
 ```
 
 ## 架構設計原則
@@ -171,9 +185,41 @@ return {
 ### 4. CSS 分層
 
 - 共用 UI：`css/main.css`
+- 平台可選用共用元件：`css/virtual-joystick.css`
 - 遊戲專屬樣式：`css/games/*.css`
 
 這有助於將平台與遊戲樣式分開，並讓新遊戲能獨立新增樣式檔案而不干擾既有 UI。
+
+### 5. 共用類比虛擬搖桿元件（可選用）
+
+平台提供 `js/virtual-joystick.js` 與 `css/virtual-joystick.css`，並掛載全域 API `window.MiniArcadeVirtualJoystick`。各遊戲可視操作需求選擇性採用，不強制所有遊戲引入；元件優先針對觸控裝置（`pointerType` 為 `touch` / `pen`，不支援桌面滑鼠拖曳）設計，並自動處理多指 `pointerId` 追蹤、放開／取消／失焦歸零與 `touch-action: none` 防止頁面捲動。
+
+- **建立與掛載**：
+
+```javascript
+const joystick = window.MiniArcadeVirtualJoystick.create({
+    container: controlsElement, // 可選：自動掛載到指定容器，省略時可手動使用 joystick.element
+    label: "駕駛虛擬搖桿",       // 可選：aria-label
+    className: "my-joystick",   // 可選：客製化 class，可覆寫 --virtual-joystick-size 等變數
+    deadzone: 0.18,             // 可選：死區比例（0 ~ 0.95，預設 0.15）
+    maxRadius: null,            // 可選：最大拖曳半徑（px），預設依 DOM 尺寸自動計算
+    hints: { left: "←", up: "↑", right: "→" }, // 可選：方向提示，傳 false 可關閉
+    onStart(state, details) {},
+    onChange(state) {},
+    onEnd(state) {}
+});
+```
+
+- **輸出格式（`state`）**：`{ x, y, angle, magnitude, active }`
+  - `x` / `y`：`-1` 到 `1` 的歸一化方向分量（死區內為 `0`）
+  - `angle`：弧度（`Math.atan2(y, x)`，中立或死區內為 `0`）
+  - `magnitude`：`0` 到 `1` 的偏移強度（死區外線性歸一化）
+  - `active`：是否正在觸控拖曳中
+- **生命週期方法**：
+  - `joystick.getState()`：取得目前狀態副本
+  - `joystick.setEnabled(enabled)` / `joystick.isEnabled()`：於暫停、回合切換或結束時停用並自動歸零輸入
+  - `joystick.reset()`：立即釋放追蹤、將搖桿視覺回正並輸出歸零狀態
+  - `joystick.destroy()`：於遊戲關閉或重新啟動時重置、移除所有事件監聽器並卸載 DOM 節點
 
 ## 啟動方法
 
@@ -246,13 +292,18 @@ Mini Arcade 是純前端專案，幾乎不需要額外依賴：
 
 ```html
 <script src="js/storage.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/virtual-joystick.js"></script>
+<script src="js/utils/canvas-input.js"></script>
 <script src="js/games/snake.js"></script>
 <script src="js/games/2048.js"></script>
 <script src="js/games/minesweeper.js"></script>
 <script src="js/games/tetris.js"></script>
 <script src="js/games/flappy-sky.js"></script>
 <script src="js/games/drive-ahead.js"></script>
+<script src="js/games/honey-cat-volleyball.js"></script>
 <script src="js/app.js"></script>
+<script src="js/footer.js"></script>
 ```
 
 這樣做的目的是：
@@ -312,9 +363,15 @@ Mini Arcade 是純前端專案，幾乎不需要額外依賴：
 
 ### 6. Drive Ahead
 
-- 以簡單的車輛/前進類遊戲玩法為核心
-- 需要在障礙與路線中做判斷
-- 典型 arcade-style 競速 / 閃避遊戲
+- 在側視角競技場中駕駛特技車與對手對戰
+- 只有撞中對手駕駛頭部才得 1 分，一般車身碰撞不會得分，每次得分後重置回合
+- 先得 3 分者獲勝；若因同幀互中成為 3 : 3 則進入加賽（突然死亡），先命中者勝（加賽再次互中則重打）
+
+### 7. 蜂蜜貓打排球（Honeycat Volleyball）
+
+- 操控三花貓在沙灘球場上跳躍、撲球救球與空中殺球，讓蜂蜜排球落地於對手場地得分
+- 支援單人對戰電腦（輕鬆 / 標準 / 挑戰三種難度）與本機雙人同鍵盤對戰，並可選擇目標分數（5 / 10 / 15 分）
+- 單人模式支援行動裝置觸控按鍵，並完整支援深淺色主題切換
 
 ## 開發規範與原則
 
