@@ -398,6 +398,12 @@
 
         <div class="game-window">
 
+            <div
+                id="newBestCelebration"
+                class="new-best-celebration"
+                aria-hidden="true"
+            ></div>
+
             <!-- 遊戲 Header -->
             <div class="game-header">
 
@@ -414,9 +420,19 @@
                         Game
                     </h2>
 
-                    <span id="gameScore">
-                        Score: 0
-                    </span>
+                    <div class="game-score-row">
+
+                        <span id="gameScore">
+                            Score: 0
+                        </span>
+
+                        <span
+                            id="newBestBadge"
+                            class="new-best-badge"
+                            hidden
+                        >新紀錄！</span>
+
+                    </div>
 
                 </div>
 
@@ -697,6 +713,7 @@
     <script src="js/storage.js"></script>
     <script src="js/audio.js"></script>
     <script src="js/virtual-joystick.js"></script>
+    <script src="js/gamepad.js"></script>
     <script src="js/utils/canvas-input.js"></script>
     <script src="js/games/snake.js"></script>
     <script src="js/games/2048.js"></script>

@@ -96,6 +96,12 @@
     const gameScore =
         document.getElementById("gameScore");
 
+    const newBestBadge =
+        document.getElementById("newBestBadge");
+
+    const newBestCelebration =
+        document.getElementById("newBestCelebration");
+
     const instructionsModal =
         document.getElementById("instructionsModal");
 
@@ -194,6 +200,15 @@
     const invalidActionThreshold = 3;
     const invalidActionWindow = 8000;
     const instructionHintDismissDelay = 3000;
+    const newBestCelebrationDuration = 1400;
+    const newBestParticleColors = [
+        "#0071e3",
+        "#f59e0b",
+        "#34c759",
+        "#af52de",
+        "#ff9f0a",
+        "#5ac8fa"
+    ];
     const copyStatusDisplayDelay = 2400;
     const copyStatusFadeDelay = 200;
     let invalidActionCount = 0;
@@ -201,6 +216,7 @@
     let hasShownInstructionHint = false;
     let instructionHintDismissTimer = null;
     let hasReportedValidActionForHint = false;
+    let newBestCelebrationTimer = null;
     let copyStatusFadeTimer = null;
     let copyStatusHideTimer = null;
     let copyStatusRequestId = 0;
@@ -208,6 +224,7 @@
 
     let currentGameIsOver = false;
     let pausedByInstructions = false;
+    let autoPausedFallback = false;
 
     let selectedStatsGameId =
         games[0]?.id || null;
@@ -1407,7 +1424,9 @@
         currentGame = game;
         currentGameIsOver = false;
         pausedByInstructions = false;
+        autoPausedFallback = false;
         resetGameStatus();
+        resetNewBestCelebration();
 
         gameTitle.textContent =
             game.name;
@@ -1437,7 +1456,8 @@
                     reportInvalidAction,
                     reportValidAction,
                     audio: window.MiniArcadeAudio,
-                    utils: window.MiniArcadeUtils
+                    utils: window.MiniArcadeUtils,
+                    gamepad: window.MiniArcadeGamepad
                 }
             );
 
@@ -1483,6 +1503,7 @@
 
         destroyCurrentGame();
         resetGameStatus();
+        resetNewBestCelebration();
 
         if (isInstructionsOpen()) {
             instructionsModal.classList.add("hidden");
@@ -1492,6 +1513,7 @@
         currentGame = null;
         currentGameIsOver = false;
         pausedByInstructions = false;
+        autoPausedFallback = false;
 
         gameModal.classList.add("hidden");
         gameModal.classList.remove(
@@ -1511,8 +1533,101 @@
     }
 
     /* =========================================
-       Score
+       Score & Celebration
        ========================================= */
+
+    function isReducedMotionPreferred() {
+        return Boolean(
+            window.matchMedia &&
+            window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        );
+    }
+
+    function clearNewBestParticles() {
+        if (newBestCelebrationTimer !== null) {
+            window.clearTimeout(newBestCelebrationTimer);
+            newBestCelebrationTimer = null;
+        }
+
+        if (newBestCelebration) {
+            newBestCelebration.replaceChildren();
+        }
+    }
+
+    function resetNewBestCelebration() {
+        clearNewBestParticles();
+
+        if (newBestBadge) {
+            newBestBadge.hidden = true;
+        }
+    }
+
+    function triggerNewBestCelebration() {
+        clearNewBestParticles();
+
+        if (newBestBadge) {
+            newBestBadge.hidden = false;
+        }
+
+        if (isReducedMotionPreferred() || !newBestCelebration) {
+            return;
+        }
+
+        const particleCount = 16;
+        const fragment = document.createDocumentFragment();
+
+        for (let index = 0; index < particleCount; index++) {
+            const particle = document.createElement("span");
+            const spreadRatio =
+                particleCount === 1
+                    ? 0
+                    : index / (particleCount - 1) - 0.5;
+            const originX = Math.round(spreadRatio * 96);
+            const midX = Math.round(
+                spreadRatio * 220 + ((index % 3) - 1) * 14
+            );
+            const midY = -12 - (index % 4) * 6;
+            const endX = Math.round(
+                spreadRatio * 300 + (index % 2 === 0 ? 12 : -12)
+            );
+            const endY = 74 + (index % 5) * 16;
+            const rotation =
+                (spreadRatio >= 0 ? 1 : -1) * (90 + (index % 4) * 55);
+            const delayMs = (index % 4) * 45;
+            const durationMs = 980 + (index % 5) * 65;
+            const isRound = index % 3 === 0;
+            const widthPx = isRound ? 5 : 8;
+            const heightPx = isRound ? 5 : 4;
+            const color =
+                newBestParticleColors[
+                    index % newBestParticleColors.length
+                ];
+
+            particle.className = "new-best-particle";
+            particle.style.setProperty("--origin-x", `${originX}px`);
+            particle.style.setProperty("--mid-x", `${midX}px`);
+            particle.style.setProperty("--mid-y", `${midY}px`);
+            particle.style.setProperty("--end-x", `${endX}px`);
+            particle.style.setProperty("--end-y", `${endY}px`);
+            particle.style.setProperty("--rot", `${rotation}deg`);
+            particle.style.setProperty("--particle-delay", `${delayMs}ms`);
+            particle.style.setProperty("--particle-duration", `${durationMs}ms`);
+            particle.style.setProperty("--particle-color", color);
+            particle.style.setProperty("--particle-width", `${widthPx}px`);
+            particle.style.setProperty("--particle-height", `${heightPx}px`);
+
+            fragment.appendChild(particle);
+        }
+
+        newBestCelebration.appendChild(fragment);
+        newBestCelebrationTimer = window.setTimeout(() => {
+            newBestCelebrationTimer = null;
+
+            if (newBestCelebration) {
+                newBestCelebration.replaceChildren();
+            }
+        }, newBestCelebrationDuration);
+    }
 
     function updateScore(score) {
 
@@ -1522,6 +1637,9 @@
 
     function markGameInProgress() {
         currentGameIsOver = false;
+        autoPausedFallback = false;
+        resetNewBestCelebration();
+        clearAutoPauseStatus();
     }
 
     /**
@@ -1543,14 +1661,9 @@
 
         if (result && result.isNewBest && score > 0) {
             playAudioEffect("playNewBest");
+            triggerNewBestCelebration();
         }
 
-        /*
-         * 如果創下新高，
-         * 可以在之後加入動畫 / Toast。
-         *
-         * 目前先重新整理遊戲卡片。
-         */
         renderHeroActions();
         renderGameLibrary();
 
@@ -1559,6 +1672,13 @@
         }
 
         return result;
+    }
+
+    function clearInstructionHintTimer() {
+        if (instructionHintDismissTimer !== null) {
+            window.clearTimeout(instructionHintDismissTimer);
+            instructionHintDismissTimer = null;
+        }
     }
 
     function clearCopyStatusTimers() {
@@ -1570,6 +1690,49 @@
         if (copyStatusHideTimer !== null) {
             window.clearTimeout(copyStatusHideTimer);
             copyStatusHideTimer = null;
+        }
+    }
+
+    function showAutoPauseStatus() {
+        copyStatusRequestId++;
+        clearInstructionHintTimer();
+        clearCopyStatusTimers();
+
+        if (copyGameLinkButton) {
+            copyGameLinkButton.classList.remove("is-copied");
+        }
+
+        if (instructionsButton) {
+            instructionsButton.classList.remove(
+                "needs-attention"
+            );
+        }
+
+        gameStatusSource = "autoPause";
+
+        if (gameStatus && gameStatusMessage) {
+            gameStatus.classList.remove("is-fading");
+            gameStatusMessage.textContent =
+                "已自動暫停，隨時可繼續遊玩。";
+            gameStatus.hidden = false;
+        }
+    }
+
+    function clearAutoPauseStatus() {
+        if (gameStatusSource !== "autoPause") {
+            return;
+        }
+
+        gameStatusSource = null;
+
+        if (gameStatus) {
+            gameStatus.classList.remove("is-fading");
+            gameStatusMessage.textContent = "";
+            gameStatus.hidden = true;
+        }
+
+        if (document.activeElement === dismissGameStatusButton) {
+            dismissGameStatusButton.blur();
         }
     }
 
@@ -1600,7 +1763,15 @@
             return;
         }
 
+        clearInstructionHintTimer();
         clearCopyStatusTimers();
+
+        if (instructionsButton) {
+            instructionsButton.classList.remove(
+                "needs-attention"
+            );
+        }
+
         gameStatusSource = "copy";
         gameStatus.classList.remove("is-fading");
         gameStatusMessage.textContent = message;
@@ -1753,6 +1924,7 @@
             invalidActionCount >= invalidActionThreshold &&
             !hasShownInstructionHint
         ) {
+            copyStatusRequestId++;
             clearCopyStatusTimers();
 
             if (copyGameLinkButton) {
@@ -1774,6 +1946,14 @@
 
     function reportValidAction() {
         if (
+            gameStatusSource === "autoPause" &&
+            currentGameInstance &&
+            !isGamePausedForAutoPause()
+        ) {
+            clearAutoPauseStatus();
+        }
+
+        if (
             !hasShownInstructionHint ||
             hasReportedValidActionForHint
         ) {
@@ -1781,17 +1961,18 @@
         }
 
         hasReportedValidActionForHint = true;
-        instructionHintDismissTimer = window.setTimeout(
-            dismissInstructionHint,
-            instructionHintDismissDelay
-        );
+        clearInstructionHintTimer();
+
+        if (gameStatusSource === "instruction") {
+            instructionHintDismissTimer = window.setTimeout(
+                dismissInstructionHint,
+                instructionHintDismissDelay
+            );
+        }
     }
 
     function resetInvalidActionHint() {
-        if (instructionHintDismissTimer !== null) {
-            window.clearTimeout(instructionHintDismissTimer);
-            instructionHintDismissTimer = null;
-        }
+        clearInstructionHintTimer();
 
         invalidActionCount = 0;
         firstInvalidActionAt = 0;
@@ -1816,10 +1997,7 @@
     }
 
     function dismissInstructionHint() {
-        if (instructionHintDismissTimer !== null) {
-            window.clearTimeout(instructionHintDismissTimer);
-            instructionHintDismissTimer = null;
-        }
+        clearInstructionHintTimer();
 
         if (instructionsButton) {
             instructionsButton.classList.remove(
@@ -1848,12 +2026,18 @@
             return;
         }
 
+        if (gameStatusSource === "autoPause") {
+            clearAutoPauseStatus();
+            return;
+        }
+
         dismissInstructionHint();
     }
 
     function resetGameStatus() {
         copyStatusRequestId++;
         dismissCopyStatus();
+        clearAutoPauseStatus();
         resetInvalidActionHint();
 
         if (gameStatus) {
@@ -1953,6 +2137,17 @@
         return false;
     }
 
+    function isGamePausedForAutoPause() {
+        if (
+            currentGameInstance &&
+            typeof currentGameInstance.isPaused === "function"
+        ) {
+            return Boolean(currentGameInstance.isPaused());
+        }
+
+        return autoPausedFallback;
+    }
+
     function isInstructionsOpen() {
         return instructionsModal.classList.contains("is-open");
     }
@@ -1982,10 +2177,55 @@
 
             currentGameInstance.togglePause();
             playAudioEffect("playPause");
+
+            if (typeof currentGameInstance.isPaused === "function") {
+                autoPausedFallback = Boolean(currentGameInstance.isPaused());
+            } else {
+                autoPausedFallback = !autoPausedFallback;
+            }
+
+            if (!isGamePausedForAutoPause()) {
+                clearAutoPauseStatus();
+            }
         }
 
         if (document.activeElement === pauseButton) {
             pauseButton.blur();
+        }
+    }
+
+    function autoPauseCurrentGame() {
+        if (
+            !currentGame ||
+            currentGameIsOver ||
+            !gameModal.classList.contains("is-open") ||
+            isInstructionsOpen() ||
+            isStatsModalOpen() ||
+            !currentGameInstance ||
+            typeof currentGameInstance.togglePause !== "function"
+        ) {
+            return;
+        }
+
+        const hasIsPaused =
+            typeof currentGameInstance.isPaused === "function";
+        const alreadyPaused = hasIsPaused
+            ? Boolean(currentGameInstance.isPaused())
+            : autoPausedFallback;
+
+        if (alreadyPaused) {
+            return;
+        }
+
+        currentGameInstance.togglePause();
+
+        const nowPaused = hasIsPaused
+            ? Boolean(currentGameInstance.isPaused())
+            : true;
+
+        if (nowPaused) {
+            autoPausedFallback = true;
+            showAutoPauseStatus();
         }
     }
 
@@ -3521,13 +3761,75 @@
         document.addEventListener("pointerup", handlePointerTargetRelease);
         document.addEventListener("pointercancel", handlePointerTargetRelease);
 
+        /* 切分頁／視窗失焦自動暫停 */
+
+        document.addEventListener("visibilitychange", () => {
+            if (document.hidden) {
+                autoPauseCurrentGame();
+            }
+        });
+
+        window.addEventListener("blur", event => {
+            if (event.target && event.target !== window) {
+                return;
+            }
+
+            autoPauseCurrentGame();
+        });
+
         /* 說明或統計視窗開啟時攔截遊戲鍵盤輸入 */
+
+        function isTetrisKeyBindingListening() {
+            return Boolean(
+                gameContainer &&
+                gameContainer.querySelector(
+                    ".tetris-key-binding.is-listening"
+                )
+            );
+        }
+
+        function isHelpShortcutEvent(event) {
+            return (
+                event.key === "?" ||
+                event.key === "？" ||
+                (event.code === "Slash" && event.shiftKey)
+            );
+        }
+
+        function getNormalizedShortcutKey(event) {
+            if (
+                window.MiniArcadeUtils &&
+                typeof window.MiniArcadeUtils.normalizeKeyboardKey ===
+                    "function"
+            ) {
+                return window.MiniArcadeUtils.normalizeKeyboardKey(event);
+            }
+
+            return typeof event.key === "string"
+                ? event.key.toLowerCase()
+                : "";
+        }
 
         window.addEventListener(
             "keydown",
             event => {
                 if (isInstructionsOpen()) {
                     if (event.key === "Escape") {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        hideInstructions();
+                        return;
+                    }
+
+                    if (
+                        !event.repeat &&
+                        !event.isComposing &&
+                        !event.ctrlKey &&
+                        !event.altKey &&
+                        !event.metaKey &&
+                        !isEditableElement(event.target) &&
+                        isHelpShortcutEvent(event)
+                    ) {
                         event.preventDefault();
                         event.stopPropagation();
                         hideInstructions();
@@ -3557,16 +3859,12 @@
             true
         );
 
-        /* Escape */
+        /* 遊戲結束重開按鍵 */
 
         document.addEventListener(
             "keydown",
             event => {
-                const normalizedKey =
-                    window.MiniArcadeUtils &&
-                    typeof window.MiniArcadeUtils.normalizeKeyboardKey === "function"
-                        ? window.MiniArcadeUtils.normalizeKeyboardKey(event)
-                        : event.key.toLowerCase();
+                const normalizedKey = getNormalizedShortcutKey(event);
                 const restartKeys =
                     currentGame
                         ? getGameOverRestartKeys(currentGame.id)
@@ -3574,57 +3872,117 @@
 
                 if (
                     currentGameIsOver &&
+                    !event.defaultPrevented &&
+                    !event.isComposing &&
                     !event.ctrlKey &&
                     !event.altKey &&
                     !event.metaKey &&
                     restartKeys.includes(normalizedKey) &&
                     !event.repeat &&
                     gameModal.classList.contains("is-open") &&
-                    !instructionsModal.classList.contains("is-open") &&
+                    !isInstructionsOpen() &&
                     !isStatsModalOpen() &&
-                    !gameContainer.querySelector(
-                        ".tetris-key-binding.is-listening"
-                    ) &&
-                    !(
-                        event.target instanceof HTMLElement &&
-                        (
-                            event.target.isContentEditable ||
-                            event.target.closest(
-                                "input, textarea, select"
-                            )
-                        )
-                    )
+                    !isTetrisKeyBindingListening() &&
+                    !isEditableElement(event.target)
                 ) {
                     event.preventDefault();
                     restartGame();
-                    return;
                 }
+            }
+        );
 
-                if (event.key !== "Escape") {
-                    return;
-                }
+        /* 統一平台快捷鍵（須於 handleUnhandledGameKey 之前註冊） */
 
-                if (
-                    instructionsModal.classList.contains(
-                        "is-open"
-                    )
-                ) {
+        function handlePlatformShortcutKey(event) {
+            if (
+                gameStatusSource === "autoPause" &&
+                currentGameInstance &&
+                !isGamePausedForAutoPause()
+            ) {
+                clearAutoPauseStatus();
+            }
 
+            if (
+                event.defaultPrevented ||
+                event.isComposing ||
+                event.ctrlKey ||
+                event.altKey ||
+                event.metaKey ||
+                event.repeat ||
+                isEditableElement(event.target) ||
+                isTetrisKeyBindingListening()
+            ) {
+                return;
+            }
+
+            const isGameOpen =
+                Boolean(currentGame) &&
+                gameModal.classList.contains("is-open");
+
+            if (event.key === "Escape") {
+                if (isInstructionsOpen()) {
+                    event.preventDefault();
                     hideInstructions();
-
                     return;
                 }
 
                 if (isStatsModalOpen()) {
+                    event.preventDefault();
                     closeStatsModal();
                     return;
                 }
 
-                /*
-                 * 如果正在遊戲全螢幕，
-                 * Escape 交給瀏覽器處理。
-                 */
+                if (
+                    isGameOpen &&
+                    !getFullscreenElement() &&
+                    !isEmbedMode()
+                ) {
+                    event.preventDefault();
+                    closeGame();
+                }
+
+                return;
             }
+
+            if (!isGameOpen || isStatsModalOpen()) {
+                return;
+            }
+
+            if (isHelpShortcutEvent(event)) {
+                event.preventDefault();
+
+                if (isInstructionsOpen()) {
+                    hideInstructions();
+                } else {
+                    showInstructions();
+                }
+
+                return;
+            }
+
+            if (isInstructionsOpen()) {
+                return;
+            }
+
+            const normalizedKey = getNormalizedShortcutKey(event);
+
+            if (normalizedKey === "p") {
+                if (!currentGameIsOver) {
+                    event.preventDefault();
+                    togglePause();
+                }
+                return;
+            }
+
+            if (normalizedKey === "r") {
+                event.preventDefault();
+                restartGame();
+            }
+        }
+
+        window.addEventListener(
+            "keydown",
+            handlePlatformShortcutKey
         );
 
         window.addEventListener(
