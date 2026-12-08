@@ -141,6 +141,48 @@
     const closeInstructionsButton =
         document.getElementById("closeInstructionsButton");
 
+    const statsButton =
+        document.getElementById("statsButton");
+
+    const statsModal =
+        document.getElementById("statsModal");
+
+    const closeStatsButton =
+        document.getElementById("closeStatsButton");
+
+    const statsGameTabs =
+        document.getElementById("statsGameTabs");
+
+    const statsSummaryGrid =
+        document.getElementById("statsSummaryGrid");
+
+    const statsChartContainer =
+        document.getElementById("statsChartContainer");
+
+    const statsHistoryList =
+        document.getElementById("statsHistoryList");
+
+    const resetSingleGameButton =
+        document.getElementById("resetSingleGameButton");
+
+    const resetAllDataButton =
+        document.getElementById("resetAllDataButton");
+
+    const statsConfirmBox =
+        document.getElementById("statsConfirmBox");
+
+    const statsConfirmMessage =
+        document.getElementById("statsConfirmMessage");
+
+    const confirmResetButton =
+        document.getElementById("confirmResetButton");
+
+    const cancelResetButton =
+        document.getElementById("cancelResetButton");
+
+    const statsFeedback =
+        document.getElementById("statsFeedback");
+
     /* =========================================
        State
        ========================================= */
@@ -166,6 +208,11 @@
 
     let currentGameIsOver = false;
     let pausedByInstructions = false;
+
+    let selectedStatsGameId =
+        games[0]?.id || null;
+    let pendingStatsResetAction = null;
+    let statsOpenedByKeyboard = false;
 
     const THEME_SETTING = "theme";
     const SORT_MODE_SETTING = "sortMode";
@@ -1372,9 +1419,7 @@
         gameModal.classList.remove("hidden");
         gameModal.classList.add("is-open");
 
-        document.body.classList.add(
-            "modal-open"
-        );
+        syncModalOpenBodyClass();
 
         if (document.activeElement instanceof HTMLElement) {
             document.activeElement.blur();
@@ -1453,9 +1498,7 @@
             "is-open"
         );
 
-        document.body.classList.remove(
-            "modal-open"
-        );
+        syncModalOpenBodyClass();
 
         clearGameFromUrl();
         renderHeroActions();
@@ -1510,6 +1553,10 @@
          */
         renderHeroActions();
         renderGameLibrary();
+
+        if (isStatsModalOpen()) {
+            renderStatsModal();
+        }
 
         return result;
     }
@@ -1823,6 +1870,7 @@
             currentGameIsOver ||
             !gameModal.classList.contains("is-open") ||
             instructionsModal.classList.contains("is-open") ||
+            isStatsModalOpen() ||
             event.defaultPrevented ||
             event.isComposing ||
             [
@@ -1909,6 +1957,22 @@
         return instructionsModal.classList.contains("is-open");
     }
 
+    function isStatsModalOpen() {
+        return Boolean(
+            statsModal &&
+            statsModal.classList.contains("is-open")
+        );
+    }
+
+    function syncModalOpenBodyClass() {
+        const hasOpenModal =
+            gameModal.classList.contains("is-open") ||
+            isInstructionsOpen() ||
+            isStatsModalOpen();
+
+        document.body.classList.toggle("modal-open", hasOpenModal);
+    }
+
     function togglePause() {
 
         if (
@@ -1950,6 +2014,7 @@
         instructionsModal.classList.add(
             "is-open"
         );
+        syncModalOpenBodyClass();
 
         if (document.activeElement instanceof HTMLElement) {
             document.activeElement.blur();
@@ -1979,6 +2044,7 @@
         instructionsModal.classList.remove(
             "is-open"
         );
+        syncModalOpenBodyClass();
 
         if (document.activeElement instanceof HTMLElement) {
             document.activeElement.blur();
@@ -1996,6 +2062,766 @@
         ) {
             currentGameInstance.togglePause();
         }
+    }
+
+    /* =========================================
+       Stats & History Modal
+       ========================================= */
+
+    function formatStatsTimestamp(value) {
+        const date = new Date(value);
+
+        if (Number.isNaN(date.getTime())) {
+            return "—";
+        }
+
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, "0");
+        const day = String(date.getDate()).padStart(2, "0");
+        const hours = String(date.getHours()).padStart(2, "0");
+        const minutes = String(date.getMinutes()).padStart(2, "0");
+
+        return `${year}/${month}/${day} ${hours}:${minutes}`;
+    }
+
+    function formatStatsShortDate(value) {
+        const date = new Date(value);
+
+        if (Number.isNaN(date.getTime())) {
+            return "";
+        }
+
+        const month = String(date.getMonth() + 1).padStart(2, "0");
+        const day = String(date.getDate()).padStart(2, "0");
+
+        return `${month}/${day}`;
+    }
+
+    function formatAverageScore(history) {
+        if (!Array.isArray(history) || history.length === 0) {
+            return "—";
+        }
+
+        const totalScore = history.reduce(
+            (sum, entry) => sum + entry.score,
+            0
+        );
+        const average = totalScore / history.length;
+
+        return Number.isInteger(average)
+            ? String(average)
+            : average.toFixed(1).replace(/\.0$/, "");
+    }
+
+    function getSelectedStatsGame() {
+        if (games.length === 0) {
+            return null;
+        }
+
+        const matchedGame = games.find(
+            game => game.id === selectedStatsGameId
+        );
+
+        if (matchedGame) {
+            return matchedGame;
+        }
+
+        selectedStatsGameId = games[0].id;
+        return games[0];
+    }
+
+    function createSvgElement(tagName, attributes = {}) {
+        const element = document.createElementNS(
+            "http://www.w3.org/2000/svg",
+            tagName
+        );
+
+        Object.entries(attributes).forEach(([key, value]) => {
+            element.setAttribute(key, String(value));
+        });
+
+        return element;
+    }
+
+    function renderStatsTabs(activeGame) {
+        if (!statsGameTabs) {
+            return;
+        }
+
+        statsGameTabs.innerHTML = "";
+
+        games.forEach(game => {
+            const isActive = Boolean(activeGame && game.id === activeGame.id);
+            const tab = document.createElement("button");
+
+            tab.type = "button";
+            tab.className = isActive ? "stats-tab is-active" : "stats-tab";
+            tab.setAttribute("role", "tab");
+            tab.setAttribute("aria-selected", String(isActive));
+            tab.tabIndex = isActive ? 0 : -1;
+            tab.dataset.gameId = game.id;
+
+            const iconSpan = document.createElement("span");
+            iconSpan.className = "stats-tab-icon";
+            iconSpan.setAttribute("aria-hidden", "true");
+            iconSpan.textContent = game.icon;
+
+            const nameSpan = document.createElement("span");
+            nameSpan.className = "stats-tab-name";
+            nameSpan.textContent = game.name;
+
+            tab.appendChild(iconSpan);
+            tab.appendChild(nameSpan);
+            statsGameTabs.appendChild(tab);
+        });
+    }
+
+    function renderStatsSummary({ bestScore, history, playCount, lastPlayed }) {
+        if (!statsSummaryGrid) {
+            return;
+        }
+
+        statsSummaryGrid.innerHTML = "";
+
+        const parsedLatestHistoryMs =
+            history.length > 0
+                ? Date.parse(history[0].date)
+                : NaN;
+        const resolvedLastPlayedMs =
+            lastPlayed > 0
+                ? lastPlayed
+                : (Number.isFinite(parsedLatestHistoryMs) && parsedLatestHistoryMs > 0
+                    ? parsedLatestHistoryMs
+                    : 0);
+        const lastPlayedText =
+            resolvedLastPlayedMs > 0
+                ? formatStatsTimestamp(resolvedLastPlayedMs)
+                : "尚未遊玩";
+
+        const cards = [
+            {
+                label: "最高分",
+                value: String(bestScore),
+                compact: false
+            },
+            {
+                label: "平均分",
+                value: formatAverageScore(history),
+                compact: false
+            },
+            {
+                label: "遊玩次數",
+                value: `${playCount} 次`,
+                compact: false
+            },
+            {
+                label: "最後遊玩時間",
+                value: lastPlayedText,
+                compact: true
+            }
+        ];
+
+        cards.forEach(item => {
+            const card = document.createElement("div");
+            card.className = "stats-summary-card";
+
+            const label = document.createElement("span");
+            label.className = "stats-summary-label";
+            label.textContent = item.label;
+
+            const value = document.createElement("strong");
+            value.className = item.compact
+                ? "stats-summary-value stats-summary-value--compact"
+                : "stats-summary-value";
+            value.textContent = item.value;
+
+            card.appendChild(label);
+            card.appendChild(value);
+            statsSummaryGrid.appendChild(card);
+        });
+    }
+
+    function renderStatsChart(history, bestScore, game) {
+        if (!statsChartContainer) {
+            return;
+        }
+
+        statsChartContainer.innerHTML = "";
+
+        if (!Array.isArray(history) || history.length === 0) {
+            const emptyState = document.createElement("div");
+            emptyState.className = "stats-empty-state";
+            emptyState.textContent =
+                "尚無分數趨勢資料，完成一局遊戲後即可查看曲線。";
+            statsChartContainer.appendChild(emptyState);
+            return;
+        }
+
+        const pointsData = history.slice(0, 20).reverse();
+        const scores = pointsData.map(entry => entry.score);
+        const minScore = Math.min(...scores);
+        const maxScore = Math.max(...scores);
+        const scoreRange = maxScore - minScore;
+
+        const width = 480;
+        const height = 180;
+        const padLeft = 52;
+        const padRight = 22;
+        const padTop = 24;
+        const padBottom = 30;
+        const plotWidth = width - padLeft - padRight;
+        const plotHeight = height - padTop - padBottom;
+        const plotRight = padLeft + plotWidth;
+        const plotBottom = padTop + plotHeight;
+        const midY = padTop + plotHeight / 2;
+
+        const svg = createSvgElement("svg", {
+            class: "stats-trend-svg",
+            viewBox: `0 0 ${width} ${height}`,
+            role: "img",
+            "aria-label": `${game.name} 最近 ${pointsData.length} 場分數趨勢圖，最低 ${minScore} 分，最高 ${maxScore} 分`
+        });
+
+        if (pointsData.length === 1) {
+            const singleEntry = pointsData[0];
+            const centerX = padLeft + plotWidth / 2;
+            const isBest = bestScore > 0 && singleEntry.score === bestScore;
+            const shortDate = formatStatsShortDate(singleEntry.date);
+
+            svg.appendChild(
+                createSvgElement("line", {
+                    class: "stats-chart-grid",
+                    x1: padLeft,
+                    y1: midY,
+                    x2: plotRight,
+                    y2: midY
+                })
+            );
+            svg.appendChild(
+                createSvgElement("line", {
+                    class: "stats-chart-grid stats-chart-grid--baseline",
+                    x1: padLeft,
+                    y1: plotBottom,
+                    x2: plotRight,
+                    y2: plotBottom
+                })
+            );
+
+            const yLabel = createSvgElement("text", {
+                class: "stats-chart-axis-label",
+                x: padLeft - 8,
+                y: midY,
+                "text-anchor": "end",
+                "dominant-baseline": "middle"
+            });
+            yLabel.textContent = String(singleEntry.score);
+            svg.appendChild(yLabel);
+
+            svg.appendChild(
+                createSvgElement("circle", {
+                    class: "stats-chart-point-halo",
+                    cx: centerX,
+                    cy: midY,
+                    r: 10
+                })
+            );
+
+            const dot = createSvgElement("circle", {
+                class: isBest
+                    ? "stats-chart-point stats-chart-point--best"
+                    : "stats-chart-point stats-chart-point--single",
+                cx: centerX,
+                cy: midY,
+                r: 5
+            });
+            const title = createSvgElement("title");
+            title.textContent = `${formatStatsTimestamp(singleEntry.date)}：${singleEntry.score} 分`;
+            dot.appendChild(title);
+            svg.appendChild(dot);
+
+            const scoreLabel = createSvgElement("text", {
+                class: "stats-chart-point-label",
+                x: centerX,
+                y: midY - 15,
+                "text-anchor": "middle"
+            });
+            scoreLabel.textContent = `${singleEntry.score} 分`;
+            svg.appendChild(scoreLabel);
+
+            const xLabel = createSvgElement("text", {
+                class: "stats-chart-axis-label",
+                x: centerX,
+                y: height - 8,
+                "text-anchor": "middle"
+            });
+            xLabel.textContent = shortDate
+                ? `第 1 場（${shortDate}）`
+                : "第 1 場";
+            svg.appendChild(xLabel);
+
+            statsChartContainer.appendChild(svg);
+            return;
+        }
+
+        if (scoreRange === 0) {
+            svg.appendChild(
+                createSvgElement("line", {
+                    class: "stats-chart-grid",
+                    x1: padLeft,
+                    y1: midY,
+                    x2: plotRight,
+                    y2: midY
+                })
+            );
+            svg.appendChild(
+                createSvgElement("line", {
+                    class: "stats-chart-grid stats-chart-grid--baseline",
+                    x1: padLeft,
+                    y1: plotBottom,
+                    x2: plotRight,
+                    y2: plotBottom
+                })
+            );
+
+            const yLabel = createSvgElement("text", {
+                class: "stats-chart-axis-label",
+                x: padLeft - 8,
+                y: midY,
+                "text-anchor": "end",
+                "dominant-baseline": "middle"
+            });
+            yLabel.textContent = String(maxScore);
+            svg.appendChild(yLabel);
+        } else {
+            const gridValues = [
+                { y: padTop, text: String(maxScore), baseline: false },
+                {
+                    y: midY,
+                    text: String(Math.round((minScore + maxScore) / 2)),
+                    baseline: false
+                },
+                { y: plotBottom, text: String(minScore), baseline: true }
+            ];
+
+            gridValues.forEach(row => {
+                svg.appendChild(
+                    createSvgElement("line", {
+                        class: row.baseline
+                            ? "stats-chart-grid stats-chart-grid--baseline"
+                            : "stats-chart-grid",
+                        x1: padLeft,
+                        y1: row.y,
+                        x2: plotRight,
+                        y2: row.y
+                    })
+                );
+
+                const label = createSvgElement("text", {
+                    class: "stats-chart-axis-label",
+                    x: padLeft - 8,
+                    y: row.y,
+                    "text-anchor": "end",
+                    "dominant-baseline": "middle"
+                });
+                label.textContent = row.text;
+                svg.appendChild(label);
+            });
+        }
+
+        const coords = pointsData.map((entry, index) => {
+            const x =
+                padLeft +
+                (index / (pointsData.length - 1)) * plotWidth;
+            const y =
+                scoreRange === 0
+                    ? midY
+                    : padTop +
+                      plotHeight -
+                      ((entry.score - minScore) / scoreRange) * plotHeight;
+
+            return { x, y, entry };
+        });
+
+        const areaPathParts = [
+            `M ${coords[0].x.toFixed(2)} ${plotBottom}`,
+            ...coords.map(
+                point => `L ${point.x.toFixed(2)} ${point.y.toFixed(2)}`
+            ),
+            `L ${coords[coords.length - 1].x.toFixed(2)} ${plotBottom}`,
+            "Z"
+        ];
+
+        svg.appendChild(
+            createSvgElement("path", {
+                class: "stats-chart-area",
+                d: areaPathParts.join(" ")
+            })
+        );
+
+        svg.appendChild(
+            createSvgElement("polyline", {
+                class: "stats-chart-line",
+                points: coords
+                    .map(
+                        point =>
+                            `${point.x.toFixed(2)},${point.y.toFixed(2)}`
+                    )
+                    .join(" ")
+            })
+        );
+
+        coords.forEach(point => {
+            const isBest = bestScore > 0 && point.entry.score === bestScore;
+            const circle = createSvgElement("circle", {
+                class: isBest
+                    ? "stats-chart-point stats-chart-point--best"
+                    : "stats-chart-point",
+                cx: point.x.toFixed(2),
+                cy: point.y.toFixed(2),
+                r: isBest ? 4.5 : 3.5
+            });
+            const title = createSvgElement("title");
+            title.textContent = `${formatStatsTimestamp(point.entry.date)}：${point.entry.score} 分`;
+            circle.appendChild(title);
+            svg.appendChild(circle);
+        });
+
+        const startLabel = createSvgElement("text", {
+            class: "stats-chart-axis-label",
+            x: padLeft,
+            y: height - 8,
+            "text-anchor": "start"
+        });
+        startLabel.textContent = "較早（第 1 場）";
+        svg.appendChild(startLabel);
+
+        const endLabel = createSvgElement("text", {
+            class: "stats-chart-axis-label",
+            x: plotRight,
+            y: height - 8,
+            "text-anchor": "end"
+        });
+        endLabel.textContent = `最新（第 ${pointsData.length} 場）`;
+        svg.appendChild(endLabel);
+
+        statsChartContainer.appendChild(svg);
+    }
+
+    function renderStatsHistory(history, bestScore) {
+        if (!statsHistoryList) {
+            return;
+        }
+
+        statsHistoryList.innerHTML = "";
+
+        const recentHistory = Array.isArray(history)
+            ? history.slice(0, 20)
+            : [];
+
+        if (recentHistory.length === 0) {
+            statsHistoryList.removeAttribute("role");
+            const emptyState = document.createElement("div");
+            emptyState.className = "stats-empty-state";
+            emptyState.textContent = "尚未有遊玩分數紀錄。";
+            statsHistoryList.appendChild(emptyState);
+            return;
+        }
+
+        statsHistoryList.setAttribute("role", "list");
+
+        recentHistory.forEach((entry, index) => {
+            const item = document.createElement("div");
+            item.className = "stats-history-item";
+            item.setAttribute("role", "listitem");
+
+            const meta = document.createElement("div");
+            meta.className = "stats-history-meta";
+
+            const rank = document.createElement("span");
+            rank.className = "stats-history-rank";
+            rank.textContent = `#${index + 1}`;
+
+            const dateText = document.createElement("span");
+            dateText.className = "stats-history-date";
+            dateText.textContent = formatStatsTimestamp(entry.date);
+
+            meta.appendChild(rank);
+            meta.appendChild(dateText);
+
+            const result = document.createElement("div");
+            result.className = "stats-history-result";
+
+            if (bestScore > 0 && entry.score === bestScore) {
+                const badge = document.createElement("span");
+                badge.className = "stats-best-badge";
+                badge.textContent = "個人最佳";
+                result.appendChild(badge);
+            }
+
+            const scoreText = document.createElement("span");
+            scoreText.className = "stats-history-score";
+            scoreText.textContent = `${entry.score} 分`;
+            result.appendChild(scoreText);
+
+            item.appendChild(meta);
+            item.appendChild(result);
+            statsHistoryList.appendChild(item);
+        });
+    }
+
+    function renderStatsModal() {
+        const activeGame = getSelectedStatsGame();
+
+        renderStatsTabs(activeGame);
+
+        if (!activeGame) {
+            if (statsSummaryGrid) {
+                statsSummaryGrid.innerHTML = "";
+            }
+            if (statsChartContainer) {
+                statsChartContainer.innerHTML = "";
+            }
+            if (statsHistoryList) {
+                statsHistoryList.innerHTML = "";
+            }
+            if (resetSingleGameButton) {
+                resetSingleGameButton.disabled = true;
+            }
+            return;
+        }
+
+        const rawBestScore = MiniArcadeStorage.getBestScore(activeGame.id);
+        const bestScore = Number.isFinite(rawBestScore) ? rawBestScore : 0;
+        const rawHistory = MiniArcadeStorage.getHistory(activeGame.id);
+        const history = Array.isArray(rawHistory) ? rawHistory : [];
+        const playCount =
+            typeof MiniArcadeStorage.getPlayCount === "function"
+                ? MiniArcadeStorage.getPlayCount(activeGame.id)
+                : history.length;
+        const lastPlayed = MiniArcadeStorage.getLastPlayed(activeGame.id);
+
+        renderStatsSummary({
+            bestScore,
+            history,
+            playCount,
+            lastPlayed
+        });
+        renderStatsChart(history, bestScore, activeGame);
+        renderStatsHistory(history, bestScore);
+
+        if (resetSingleGameButton) {
+            resetSingleGameButton.disabled = false;
+            resetSingleGameButton.textContent =
+                `重置「${activeGame.name}」紀錄`;
+        }
+    }
+
+    function setStatsFeedback(message) {
+        if (!statsFeedback) {
+            return;
+        }
+
+        statsFeedback.textContent = message;
+        statsFeedback.hidden = !message;
+    }
+
+    function clearStatsFeedback() {
+        setStatsFeedback("");
+    }
+
+    function showResetConfirmation(action, options = {}) {
+        if (!statsConfirmBox || !statsConfirmMessage || !confirmResetButton) {
+            return;
+        }
+
+        const activeGame = getSelectedStatsGame();
+
+        if (action === "single" && !activeGame) {
+            return;
+        }
+
+        pendingStatsResetAction = action;
+        clearStatsFeedback();
+
+        if (action === "single") {
+            statsConfirmMessage.textContent =
+                `確定要清除「${activeGame.name}」的最高分與歷史紀錄嗎？此操作無法復原。`;
+            confirmResetButton.textContent = "確認重置此遊戲";
+        } else {
+            statsConfirmMessage.textContent =
+                "確定要清除全部遊戲的最高分、歷史統計、收藏與平台設定（主題、排序、音效）嗎？此操作無法復原。";
+            confirmResetButton.textContent = "確認全部重置";
+        }
+
+        statsConfirmBox.hidden = false;
+        statsConfirmBox.scrollIntoView?.({ block: "nearest" });
+
+        if (options.byKeyboard && cancelResetButton) {
+            cancelResetButton.focus();
+        }
+    }
+
+    function hideResetConfirmation() {
+        pendingStatsResetAction = null;
+
+        if (statsConfirmBox) {
+            statsConfirmBox.hidden = true;
+        }
+
+        if (statsConfirmMessage) {
+            statsConfirmMessage.textContent = "";
+        }
+    }
+
+    function resetPlatformUiSettingsAfterClearAll() {
+        const prefersDark =
+            window.matchMedia(
+                "(prefers-color-scheme: dark)"
+            ).matches;
+
+        applyTheme(
+            prefersDark ? "dark" : "light",
+            { persist: false }
+        );
+
+        sortMode = "recent";
+        sortDirection = getSavedSortDirection(sortMode);
+        updateSortMenu();
+        updateSortDirectionButton();
+        closeSortMenu();
+
+        updateMuteButton();
+    }
+
+    function executePendingStatsReset() {
+        if (!pendingStatsResetAction) {
+            return;
+        }
+
+        if (pendingStatsResetAction === "single") {
+            const activeGame = getSelectedStatsGame();
+
+            playAudioEffect("playClick");
+
+            if (activeGame) {
+                MiniArcadeStorage.clearGameData(activeGame.id);
+                hideResetConfirmation();
+                renderStatsModal();
+                renderHeroActions();
+                renderGameLibrary();
+                setStatsFeedback(`已清除「${activeGame.name}」的紀錄。`);
+            } else {
+                hideResetConfirmation();
+            }
+
+            return;
+        }
+
+        if (pendingStatsResetAction === "all") {
+            playAudioEffect("playClick");
+
+            const audio = window.MiniArcadeAudio;
+
+            if (audio && typeof audio.setMuted === "function") {
+                audio.setMuted(false);
+            }
+
+            MiniArcadeStorage.clearAllData();
+            resetPlatformUiSettingsAfterClearAll();
+            hideResetConfirmation();
+            renderStatsModal();
+            renderCategoryFilterBar();
+            resetLibraryFilters();
+            renderHeroActions();
+            setStatsFeedback("已清除全部遊戲紀錄、收藏與平台設定。");
+        }
+    }
+
+    function selectStatsGame(gameId, options = {}) {
+        if (!games.some(game => game.id === gameId)) {
+            return;
+        }
+
+        selectedStatsGameId = gameId;
+        hideResetConfirmation();
+        clearStatsFeedback();
+        renderStatsModal();
+
+        const activeTab = statsGameTabs?.querySelector(
+            '.stats-tab[aria-selected="true"]'
+        );
+
+        if (options.focusTab && activeTab instanceof HTMLElement) {
+            activeTab.focus();
+        }
+
+        activeTab?.scrollIntoView?.({
+            block: "nearest",
+            inline: "nearest"
+        });
+    }
+
+    function openStatsModal(options = {}) {
+        if (!statsModal) {
+            return;
+        }
+
+        playAudioEffect("playClick");
+        closeSortMenu();
+
+        if (
+            currentGame &&
+            games.some(game => game.id === currentGame.id)
+        ) {
+            selectedStatsGameId = currentGame.id;
+        } else if (
+            !selectedStatsGameId ||
+            !games.some(game => game.id === selectedStatsGameId)
+        ) {
+            selectedStatsGameId = games[0]?.id || null;
+        }
+
+        hideResetConfirmation();
+        clearStatsFeedback();
+        renderStatsModal();
+
+        statsModal.classList.remove("hidden");
+        statsModal.classList.add("is-open");
+        syncModalOpenBodyClass();
+
+        const statsBody = statsModal.querySelector(".stats-body");
+        if (statsBody) {
+            statsBody.scrollTop = 0;
+        }
+
+        statsOpenedByKeyboard = Boolean(options.byKeyboard);
+
+        if (statsOpenedByKeyboard && closeStatsButton) {
+            closeStatsButton.focus();
+        } else if (document.activeElement instanceof HTMLElement) {
+            document.activeElement.blur();
+        }
+    }
+
+    function closeStatsModal() {
+        if (!isStatsModalOpen()) {
+            return;
+        }
+
+        playAudioEffect("playClick");
+        hideResetConfirmation();
+
+        statsModal.classList.add("hidden");
+        statsModal.classList.remove("is-open");
+        syncModalOpenBodyClass();
+
+        if (statsOpenedByKeyboard && statsButton) {
+            statsButton.focus();
+        } else if (document.activeElement instanceof HTMLElement) {
+            document.activeElement.blur();
+        }
+
+        statsOpenedByKeyboard = false;
     }
 
     /* =========================================
@@ -2031,15 +2857,20 @@
         );
     }
 
-    function applyTheme(theme) {
+    function applyTheme(theme, options = {}) {
+
+        const shouldPersist =
+            options.persist !== false;
 
         document.documentElement.dataset.theme =
             theme;
 
-        MiniArcadeStorage.setSetting(
-            THEME_SETTING,
-            theme
-        );
+        if (shouldPersist) {
+            MiniArcadeStorage.setSetting(
+                THEME_SETTING,
+                theme
+            );
+        }
 
         themeButton.textContent =
             theme === "dark"
@@ -2408,6 +3239,157 @@
             }
         );
 
+        /* 歷史統計與資料重置 */
+
+        if (statsButton) {
+            statsButton.addEventListener(
+                "click",
+                event => {
+                    openStatsModal({
+                        byKeyboard: event.detail === 0
+                    });
+                }
+            );
+        }
+
+        if (closeStatsButton) {
+            closeStatsButton.addEventListener(
+                "click",
+                closeStatsModal
+            );
+        }
+
+        if (statsModal) {
+            statsModal.addEventListener(
+                "click",
+                event => {
+                    if (
+                        event.target === statsModal ||
+                        event.target ===
+                            statsModal.querySelector(
+                                ".modal-backdrop"
+                            )
+                    ) {
+                        closeStatsModal();
+                    }
+                }
+            );
+
+            statsModal.addEventListener(
+                "keydown",
+                event => {
+                    if (event.key !== "Escape") {
+                        event.stopPropagation();
+                    }
+                }
+            );
+        }
+
+        if (statsGameTabs) {
+            statsGameTabs.addEventListener(
+                "click",
+                event => {
+                    const tab = event.target instanceof Element
+                        ? event.target.closest("[data-game-id]")
+                        : null;
+
+                    if (!tab) {
+                        return;
+                    }
+
+                    playAudioEffect("playClick");
+                    selectStatsGame(tab.dataset.gameId, {
+                        focusTab: event.detail === 0
+                    });
+                }
+            );
+
+            statsGameTabs.addEventListener(
+                "keydown",
+                event => {
+                    const tabs = Array.from(
+                        statsGameTabs.querySelectorAll("[data-game-id]")
+                    );
+
+                    if (tabs.length === 0) {
+                        return;
+                    }
+
+                    const currentIndex = tabs.indexOf(
+                        document.activeElement
+                    );
+                    let nextIndex = -1;
+
+                    if (event.key === "ArrowRight") {
+                        nextIndex =
+                            currentIndex >= 0
+                                ? (currentIndex + 1) % tabs.length
+                                : 0;
+                    } else if (event.key === "ArrowLeft") {
+                        nextIndex =
+                            currentIndex >= 0
+                                ? (currentIndex - 1 + tabs.length) % tabs.length
+                                : tabs.length - 1;
+                    } else if (event.key === "Home") {
+                        nextIndex = 0;
+                    } else if (event.key === "End") {
+                        nextIndex = tabs.length - 1;
+                    }
+
+                    if (nextIndex < 0) {
+                        return;
+                    }
+
+                    event.preventDefault();
+                    playAudioEffect("playClick");
+                    selectStatsGame(tabs[nextIndex].dataset.gameId, {
+                        focusTab: true
+                    });
+                }
+            );
+        }
+
+        if (resetSingleGameButton) {
+            resetSingleGameButton.addEventListener(
+                "click",
+                event => {
+                    playAudioEffect("playClick");
+                    showResetConfirmation("single", {
+                        byKeyboard: event.detail === 0
+                    });
+                }
+            );
+        }
+
+        if (resetAllDataButton) {
+            resetAllDataButton.addEventListener(
+                "click",
+                event => {
+                    playAudioEffect("playClick");
+                    showResetConfirmation("all", {
+                        byKeyboard: event.detail === 0
+                    });
+                }
+            );
+        }
+
+        if (confirmResetButton) {
+            confirmResetButton.addEventListener(
+                "click",
+                executePendingStatsReset
+            );
+        }
+
+        if (cancelResetButton) {
+            cancelResetButton.addEventListener(
+                "click",
+                () => {
+                    playAudioEffect("playClick");
+                    hideResetConfirmation();
+                }
+            );
+        }
+
         /* 遊戲進行中避免手機長按或拖曳誤觸文字選取與系統選單 */
 
         function isEditableElement(target) {
@@ -2539,23 +3521,38 @@
         document.addEventListener("pointerup", handlePointerTargetRelease);
         document.addEventListener("pointercancel", handlePointerTargetRelease);
 
-        /* 說明視窗開啟時攔截遊戲鍵盤輸入 */
+        /* 說明或統計視窗開啟時攔截遊戲鍵盤輸入 */
 
         window.addEventListener(
             "keydown",
             event => {
-                if (!isInstructionsOpen()) {
-                    return;
-                }
+                if (isInstructionsOpen()) {
+                    if (event.key === "Escape") {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        hideInstructions();
+                        return;
+                    }
 
-                if (event.key === "Escape") {
-                    event.preventDefault();
                     event.stopPropagation();
-                    hideInstructions();
                     return;
                 }
 
-                event.stopPropagation();
+                if (isStatsModalOpen()) {
+                    if (event.key === "Escape") {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        closeStatsModal();
+                        return;
+                    }
+
+                    if (
+                        !(event.target instanceof Node) ||
+                        !statsModal.contains(event.target)
+                    ) {
+                        event.stopPropagation();
+                    }
+                }
             },
             true
         );
@@ -2584,6 +3581,7 @@
                     !event.repeat &&
                     gameModal.classList.contains("is-open") &&
                     !instructionsModal.classList.contains("is-open") &&
+                    !isStatsModalOpen() &&
                     !gameContainer.querySelector(
                         ".tetris-key-binding.is-listening"
                     ) &&
@@ -2614,6 +3612,11 @@
 
                     hideInstructions();
 
+                    return;
+                }
+
+                if (isStatsModalOpen()) {
+                    closeStatsModal();
                     return;
                 }
 
