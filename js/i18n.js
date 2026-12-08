@@ -181,6 +181,7 @@ window.MiniArcadeI18n = (() => {
             "header.achievements": "成就勳章",
             "daily.eyebrow": "DAILY CHALLENGE",
             "daily.title": "今日挑戰",
+            "daily.heading": "今日挑戰：{name}",
             "daily.target": "目標分數：{score} 分",
             "daily.status.pending": "進行中",
             "daily.status.completed": "今日已完成",
@@ -188,7 +189,6 @@ window.MiniArcadeI18n = (() => {
             "daily.bestStreak": "最佳連勝 {count} 天",
             "daily.cta.play": "挑戰今日目標",
             "daily.cta.replay": "再玩一次",
-            "daily.completedNotice": "恭喜完成今日挑戰！連續紀錄：{streak} 天。",
 
             "achievements.title": "成就勳章",
             "achievements.close": "關閉成就勳章",
@@ -385,6 +385,7 @@ window.MiniArcadeI18n = (() => {
             "header.achievements": "Achievements",
             "daily.eyebrow": "DAILY CHALLENGE",
             "daily.title": "Daily Challenge",
+            "daily.heading": "Daily Challenge: {name}",
             "daily.target": "Target Score: {score} pts",
             "daily.status.pending": "Active",
             "daily.status.completed": "Completed",
@@ -392,7 +393,6 @@ window.MiniArcadeI18n = (() => {
             "daily.bestStreak": "Best streak: {count}d",
             "daily.cta.play": "Play Daily Challenge",
             "daily.cta.replay": "Play Again",
-            "daily.completedNotice": "Daily challenge completed! Current streak: {streak}d.",
 
             "achievements.title": "Achievements",
             "achievements.close": "Close achievements",

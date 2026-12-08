@@ -18,8 +18,8 @@ window.MiniArcadeDailyChallenge = (() => {
         minesweeper: [100, 150, 200],
         tetris: [300, 500, 800],
         "flappy-sky": [5, 8, 12],
-        "drive-ahead": [3, 5, 7],
-        "honey-cat-volleyball": [5, 7, 10]
+        "drive-ahead": [1, 2, 3],
+        "honey-cat-volleyball": [3, 4, 5]
     };
 
     const DEFAULT_TARGET_TIERS = [100, 150, 200];

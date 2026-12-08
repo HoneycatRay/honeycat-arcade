@@ -647,6 +647,13 @@
 
         renderDailyChallengeCard();
 
+        if (
+            window.MiniArcadeAchievements &&
+            typeof window.MiniArcadeAchievements.evaluate === "function"
+        ) {
+            window.MiniArcadeAchievements.evaluate({}, { silent: true });
+        }
+
         renderGameLibrary();
 
         renderSettingsModal();
@@ -3427,7 +3434,9 @@
         }
 
         if (dailyChallengeHeading) {
-            dailyChallengeHeading.textContent = `${t("daily.title")}：${challenge.gameName}`;
+            dailyChallengeHeading.textContent = t("daily.heading", {
+                name: challenge.gameName
+            });
         }
 
         if (dailyChallengeTarget) {
@@ -3805,6 +3814,14 @@
         }
 
         syncAllSettingsFromStorage();
+
+        if (
+            window.MiniArcadeAchievements &&
+            typeof window.MiniArcadeAchievements.evaluate === "function"
+        ) {
+            window.MiniArcadeAchievements.evaluate({}, { silent: true });
+        }
+
         renderCategoryFilterBar();
         renderHeroActions();
         renderGameLibrary();

@@ -206,6 +206,7 @@ window.MiniArcadeAchievements = (() => {
     let unlockedMap = loadUnlockedMap();
     let toastQueue = [];
     let isShowingToast = false;
+    let toastRafId = null;
     let toastHideTimer = null;
     let toastClearTimer = null;
 
@@ -286,6 +287,11 @@ window.MiniArcadeAchievements = (() => {
     }
 
     function clearToastTimers() {
+        if (toastRafId !== null) {
+            window.cancelAnimationFrame(toastRafId);
+            toastRafId = null;
+        }
+
         if (toastHideTimer !== null) {
             window.clearTimeout(toastHideTimer);
             toastHideTimer = null;
@@ -348,7 +354,8 @@ window.MiniArcadeAchievements = (() => {
             return;
         }
 
-        window.requestAnimationFrame(() => {
+        toastRafId = window.requestAnimationFrame(() => {
+            toastRafId = null;
             toast.classList.add("is-visible");
         });
 
