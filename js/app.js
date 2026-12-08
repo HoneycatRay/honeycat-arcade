@@ -234,6 +234,57 @@
     const openStatsFromSettingsButton =
         document.getElementById("openStatsFromSettingsButton");
 
+    const achievementsButton =
+        document.getElementById("achievementsButton");
+
+    const achievementsModal =
+        document.getElementById("achievementsModal");
+
+    const closeAchievementsButton =
+        document.getElementById("closeAchievementsButton");
+
+    const achievementsSummaryText =
+        document.getElementById("achievementsSummaryText");
+
+    const achievementsProgressBar =
+        document.getElementById("achievementsProgressBar");
+
+    const achievementsProgressFill =
+        document.getElementById("achievementsProgressFill");
+
+    const achievementsList =
+        document.getElementById("achievementsList");
+
+    const dailyChallengeSection =
+        document.getElementById("dailyChallengeSection");
+
+    const dailyChallengeCard =
+        document.getElementById("dailyChallengeCard");
+
+    const dailyChallengeDate =
+        document.getElementById("dailyChallengeDate");
+
+    const dailyChallengeStatus =
+        document.getElementById("dailyChallengeStatus");
+
+    const dailyChallengeIcon =
+        document.getElementById("dailyChallengeIcon");
+
+    const dailyChallengeHeading =
+        document.getElementById("dailyChallengeHeading");
+
+    const dailyChallengeTarget =
+        document.getElementById("dailyChallengeTarget");
+
+    const dailyChallengeStreak =
+        document.getElementById("dailyChallengeStreak");
+
+    const dailyChallengeBestStreak =
+        document.getElementById("dailyChallengeBestStreak");
+
+    const dailyChallengePlayButton =
+        document.getElementById("dailyChallengePlayButton");
+
     function t(key, params) {
         if (
             window.MiniArcadeI18n &&
@@ -289,6 +340,7 @@
     let pendingStatsResetAction = null;
     let statsOpenedByKeyboard = false;
     let settingsOpenedByKeyboard = false;
+    let achievementsOpenedByKeyboard = false;
 
     const THEME_SETTING = "theme";
     const REDUCED_MOTION_SETTING = "reducedMotion";
@@ -593,11 +645,24 @@
 
         renderHeroActions();
 
+        renderDailyChallengeCard();
+
         renderGameLibrary();
 
         renderSettingsModal();
 
         initializeButtons();
+
+        if (
+            window.MiniArcadeAchievements &&
+            typeof window.MiniArcadeAchievements.onChange === "function"
+        ) {
+            window.MiniArcadeAchievements.onChange(() => {
+                if (isAchievementsModalOpen()) {
+                    renderAchievementsModal();
+                }
+            });
+        }
 
         if (
             window.MiniArcadeI18n &&
@@ -610,6 +675,7 @@
                 updateSortDirectionButton();
                 renderCategoryFilterBar();
                 renderHeroActions();
+                renderDailyChallengeCard();
                 renderGameLibrary();
                 renderSettingsModal();
 
@@ -619,6 +685,10 @@
 
                 if (isStatsModalOpen()) {
                     renderStatsModal();
+                }
+
+                if (isAchievementsModalOpen()) {
+                    renderAchievementsModal();
                 }
             });
         }
@@ -1478,6 +1548,15 @@
                     MiniArcadeStorage.toggleFavorite(game.id);
                 }
 
+                if (
+                    window.MiniArcadeAchievements &&
+                    typeof window.MiniArcadeAchievements.evaluate === "function"
+                ) {
+                    window.MiniArcadeAchievements.evaluate({
+                        favoriteToggled: true
+                    });
+                }
+
                 renderGameLibrary();
 
                 if (event.detail === 0) {
@@ -1569,6 +1648,14 @@
             );
 
         MiniArcadeStorage.recordGamePlayed(game.id);
+
+        if (
+            window.MiniArcadeAchievements &&
+            typeof window.MiniArcadeAchievements.evaluate === "function"
+        ) {
+            window.MiniArcadeAchievements.evaluate({ gameId: game.id });
+        }
+
         renderHeroActions();
         renderGameLibrary();
         syncUrlForGame(game);
@@ -1765,9 +1852,40 @@
                 score
             );
 
-        if (result && result.isNewBest && score > 0) {
+        const isNewBest = Boolean(result && result.isNewBest && score > 0);
+
+        if (isNewBest) {
             playAudioEffect("playNewBest");
             triggerNewBestCelebration();
+        }
+
+        let dailyCompleted = false;
+        const daily = window.MiniArcadeDailyChallenge;
+
+        if (daily && typeof daily.recordScore === "function") {
+            const dailyResult = daily.recordScore(currentGame.id, score, {
+                gamesList: games
+            });
+
+            if (dailyResult && dailyResult.newlyCompleted) {
+                dailyCompleted = true;
+                if (!isNewBest) {
+                    playAudioEffect("playNewBest");
+                }
+                renderDailyChallengeCard();
+            }
+        }
+
+        if (
+            window.MiniArcadeAchievements &&
+            typeof window.MiniArcadeAchievements.evaluate === "function"
+        ) {
+            window.MiniArcadeAchievements.evaluate({
+                gameId: currentGame.id,
+                score,
+                isNewBest,
+                dailyCompleted
+            });
         }
 
         renderHeroActions();
@@ -1775,6 +1893,10 @@
 
         if (isStatsModalOpen()) {
             renderStatsModal();
+        }
+
+        if (isAchievementsModalOpen()) {
+            renderAchievementsModal();
         }
 
         return result;
@@ -2151,6 +2273,7 @@
             currentGameIsOver ||
             !gameModal.classList.contains("is-open") ||
             instructionsModal.classList.contains("is-open") ||
+            isAchievementsModalOpen() ||
             isSettingsModalOpen() ||
             isStatsModalOpen() ||
             event.defaultPrevented ||
@@ -2250,6 +2373,13 @@
         return instructionsModal.classList.contains("is-open");
     }
 
+    function isAchievementsModalOpen() {
+        return Boolean(
+            achievementsModal &&
+            achievementsModal.classList.contains("is-open")
+        );
+    }
+
     function isSettingsModalOpen() {
         return Boolean(
             settingsModal &&
@@ -2268,6 +2398,7 @@
         const hasOpenModal =
             gameModal.classList.contains("is-open") ||
             isInstructionsOpen() ||
+            isAchievementsModalOpen() ||
             isSettingsModalOpen() ||
             isStatsModalOpen();
 
@@ -2306,6 +2437,7 @@
             currentGameIsOver ||
             !gameModal.classList.contains("is-open") ||
             isInstructionsOpen() ||
+            isAchievementsModalOpen() ||
             isSettingsModalOpen() ||
             isStatsModalOpen() ||
             !currentGameInstance ||
@@ -3079,6 +3211,22 @@
             window.MiniArcadeI18n.reloadFromStorage();
         }
 
+        if (
+            window.MiniArcadeDailyChallenge &&
+            typeof window.MiniArcadeDailyChallenge.reloadFromStorage ===
+                "function"
+        ) {
+            window.MiniArcadeDailyChallenge.reloadFromStorage();
+        }
+
+        if (
+            window.MiniArcadeAchievements &&
+            typeof window.MiniArcadeAchievements.reloadFromStorage ===
+                "function"
+        ) {
+            window.MiniArcadeAchievements.reloadFromStorage();
+        }
+
         const savedSort =
             MiniArcadeStorage.getSetting(SORT_MODE_SETTING);
         sortMode = SORT_MODES.includes(savedSort) ? savedSort : "recent";
@@ -3088,6 +3236,11 @@
         closeSortMenu();
         updateMuteButton();
         renderSettingsModal();
+        renderDailyChallengeCard();
+
+        if (isAchievementsModalOpen()) {
+            renderAchievementsModal();
+        }
     }
 
     function resetPlatformUiSettingsAfterClearAll() {
@@ -3110,6 +3263,10 @@
                 renderStatsModal();
                 renderHeroActions();
                 renderGameLibrary();
+                renderDailyChallengeCard();
+                if (isAchievementsModalOpen()) {
+                    renderAchievementsModal();
+                }
                 setStatsFeedback(
                     t("stats.danger.feedbackSingle", { name: activeGame.name })
                 );
@@ -3219,6 +3376,230 @@
         }
 
         statsOpenedByKeyboard = false;
+    }
+
+    /* =========================================
+       Daily Challenge & Achievements
+       ========================================= */
+
+    function renderDailyChallengeCard() {
+        if (!dailyChallengeSection || !dailyChallengeCard) {
+            return;
+        }
+
+        const daily = window.MiniArcadeDailyChallenge;
+
+        if (!daily || typeof daily.getTodayChallenge !== "function") {
+            dailyChallengeSection.hidden = true;
+            return;
+        }
+
+        const challenge = daily.getTodayChallenge(games);
+
+        if (!challenge) {
+            dailyChallengeSection.hidden = true;
+            return;
+        }
+
+        const progress =
+            typeof daily.getProgress === "function"
+                ? daily.getProgress()
+                : { currentStreak: 0, bestStreak: 0, completedToday: false };
+
+        dailyChallengeSection.hidden = false;
+        dailyChallengeCard.classList.toggle(
+            "is-completed",
+            Boolean(challenge.completed)
+        );
+
+        if (dailyChallengeDate) {
+            dailyChallengeDate.textContent = challenge.dateKey;
+        }
+
+        if (dailyChallengeStatus) {
+            dailyChallengeStatus.textContent = challenge.completed
+                ? t("daily.status.completed")
+                : t("daily.status.pending");
+        }
+
+        if (dailyChallengeIcon) {
+            dailyChallengeIcon.textContent = challenge.gameIcon;
+        }
+
+        if (dailyChallengeHeading) {
+            dailyChallengeHeading.textContent = `${t("daily.title")}：${challenge.gameName}`;
+        }
+
+        if (dailyChallengeTarget) {
+            dailyChallengeTarget.textContent = t("daily.target", {
+                score: challenge.targetScore
+            });
+        }
+
+        if (dailyChallengeStreak) {
+            dailyChallengeStreak.textContent = t("daily.streak", {
+                count: progress.currentStreak
+            });
+        }
+
+        if (dailyChallengeBestStreak) {
+            dailyChallengeBestStreak.textContent = t("daily.bestStreak", {
+                count: progress.bestStreak
+            });
+        }
+
+        if (dailyChallengePlayButton) {
+            dailyChallengePlayButton.textContent = challenge.completed
+                ? t("daily.cta.replay")
+                : t("daily.cta.play");
+            dailyChallengePlayButton.classList.toggle(
+                "primary-button",
+                !challenge.completed
+            );
+            dailyChallengePlayButton.classList.toggle(
+                "secondary-button",
+                Boolean(challenge.completed)
+            );
+        }
+    }
+
+    function renderAchievementsModal() {
+        const manager = window.MiniArcadeAchievements;
+
+        if (!manager || !achievementsList) {
+            return;
+        }
+
+        const summary = manager.getSummary();
+        const items = manager.getAll();
+
+        if (achievementsSummaryText) {
+            achievementsSummaryText.textContent = t("achievements.summary", {
+                unlocked: summary.unlocked,
+                total: summary.total,
+                percent: summary.percentage
+            });
+        }
+
+        if (achievementsProgressBar) {
+            achievementsProgressBar.setAttribute(
+                "aria-valuemax",
+                String(summary.total)
+            );
+            achievementsProgressBar.setAttribute(
+                "aria-valuenow",
+                String(summary.unlocked)
+            );
+        }
+
+        if (achievementsProgressFill) {
+            achievementsProgressFill.style.width = `${summary.percentage}%`;
+        }
+
+        achievementsList.innerHTML = "";
+
+        items.forEach(item => {
+            const card = document.createElement("div");
+            card.className = item.unlocked
+                ? "achievement-card is-unlocked"
+                : "achievement-card";
+            card.setAttribute("role", "listitem");
+
+            const icon = document.createElement("div");
+            icon.className = "achievement-card-icon";
+            icon.setAttribute("aria-hidden", "true");
+            icon.textContent = item.icon;
+
+            const body = document.createElement("div");
+            body.className = "achievement-card-body";
+
+            const title = document.createElement("h3");
+            title.className = "achievement-card-title";
+            title.textContent = item.title;
+
+            const desc = document.createElement("p");
+            desc.className = "achievement-card-desc";
+            desc.textContent = item.description;
+
+            const meta = document.createElement("div");
+            meta.className = "achievement-card-meta";
+
+            const pill = document.createElement("span");
+            pill.className = item.unlocked
+                ? "achievement-status-pill achievement-status-pill--unlocked"
+                : "achievement-status-pill achievement-status-pill--locked";
+            pill.textContent = item.unlocked
+                ? t("achievements.status.unlocked")
+                : t("achievements.status.locked", {
+                      current: item.current,
+                      target: item.target
+                  });
+            meta.appendChild(pill);
+
+            if (item.unlocked && item.unlockedAt) {
+                const dateEl = document.createElement("span");
+                dateEl.className = "achievement-date";
+                dateEl.textContent = t("achievements.unlockedAt", {
+                    date: formatStatsTimestamp(item.unlockedAt)
+                });
+                meta.appendChild(dateEl);
+            }
+
+            body.appendChild(title);
+            body.appendChild(desc);
+            body.appendChild(meta);
+
+            card.appendChild(icon);
+            card.appendChild(body);
+            achievementsList.appendChild(card);
+        });
+    }
+
+    function openAchievementsModal(options = {}) {
+        if (!achievementsModal) {
+            return;
+        }
+
+        playAudioEffect("playClick");
+        closeSortMenu();
+        renderAchievementsModal();
+
+        achievementsModal.classList.remove("hidden");
+        achievementsModal.classList.add("is-open");
+        syncModalOpenBodyClass();
+
+        const body = achievementsModal.querySelector(".achievements-body");
+        if (body) {
+            body.scrollTop = 0;
+        }
+
+        achievementsOpenedByKeyboard = Boolean(options.byKeyboard);
+
+        if (achievementsOpenedByKeyboard && closeAchievementsButton) {
+            closeAchievementsButton.focus();
+        } else if (document.activeElement instanceof HTMLElement) {
+            document.activeElement.blur();
+        }
+    }
+
+    function closeAchievementsModal() {
+        if (!isAchievementsModalOpen()) {
+            return;
+        }
+
+        playAudioEffect("playClick");
+
+        achievementsModal.classList.add("hidden");
+        achievementsModal.classList.remove("is-open");
+        syncModalOpenBodyClass();
+
+        if (achievementsOpenedByKeyboard && achievementsButton) {
+            achievementsButton.focus();
+        } else if (document.activeElement instanceof HTMLElement) {
+            document.activeElement.blur();
+        }
+
+        achievementsOpenedByKeyboard = false;
     }
 
     /* =========================================
@@ -4085,6 +4466,55 @@
             );
         }
 
+        if (achievementsButton) {
+            achievementsButton.addEventListener("click", event => {
+                openAchievementsModal({ byKeyboard: event.detail === 0 });
+            });
+        }
+
+        if (closeAchievementsButton) {
+            closeAchievementsButton.addEventListener("click", () => {
+                closeAchievementsModal();
+            });
+        }
+
+        if (achievementsModal) {
+            const achievementsBackdrop =
+                achievementsModal.querySelector(".modal-backdrop");
+
+            if (achievementsBackdrop) {
+                achievementsBackdrop.addEventListener("click", () => {
+                    closeAchievementsModal();
+                });
+            }
+
+            achievementsModal.addEventListener("keydown", event => {
+                if (event.key !== "Escape") {
+                    event.stopPropagation();
+                }
+            });
+        }
+
+        if (dailyChallengePlayButton) {
+            dailyChallengePlayButton.addEventListener("click", () => {
+                const daily = window.MiniArcadeDailyChallenge;
+                const challenge =
+                    daily && typeof daily.getTodayChallenge === "function"
+                        ? daily.getTodayChallenge(games)
+                        : null;
+
+                if (!challenge) {
+                    return;
+                }
+
+                const targetGame = findGameById(challenge.gameId);
+
+                if (targetGame) {
+                    openGame(targetGame);
+                }
+            });
+        }
+
         if (settingsButton) {
             settingsButton.addEventListener("click", event => {
                 openSettingsModal({ byKeyboard: event.detail === 0 });
@@ -4437,6 +4867,24 @@
                     return;
                 }
 
+                if (isAchievementsModalOpen()) {
+                    if (event.key === "Escape") {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        closeAchievementsModal();
+                        return;
+                    }
+
+                    if (
+                        !(event.target instanceof Node) ||
+                        !achievementsModal.contains(event.target)
+                    ) {
+                        event.stopPropagation();
+                    }
+
+                    return;
+                }
+
                 if (isSettingsModalOpen()) {
                     if (event.key === "Escape") {
                         event.preventDefault();
@@ -4496,6 +4944,7 @@
                     !event.repeat &&
                     gameModal.classList.contains("is-open") &&
                     !isInstructionsOpen() &&
+                    !isAchievementsModalOpen() &&
                     !isSettingsModalOpen() &&
                     !isStatsModalOpen() &&
                     !isTetrisKeyBindingListening() &&
@@ -4542,6 +4991,12 @@
                     return;
                 }
 
+                if (isAchievementsModalOpen()) {
+                    event.preventDefault();
+                    closeAchievementsModal();
+                    return;
+                }
+
                 if (isSettingsModalOpen()) {
                     event.preventDefault();
                     closeSettingsModal();
@@ -4568,6 +5023,7 @@
 
             if (
                 !isGameOpen ||
+                isAchievementsModalOpen() ||
                 isSettingsModalOpen() ||
                 isStatsModalOpen()
             ) {

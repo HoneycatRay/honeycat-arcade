@@ -9,7 +9,7 @@
  */
 
 const CACHE_PREFIX = "mini-arcade-";
-const CACHE_NAME = `${CACHE_PREFIX}v17`;
+const CACHE_NAME = `${CACHE_PREFIX}v18`;
 
 const PRECACHE_ASSETS = [
     "./",
@@ -36,6 +36,8 @@ const PRECACHE_ASSETS = [
     "./js/audio.js",
     "./js/virtual-joystick.js",
     "./js/gamepad.js",
+    "./js/daily-challenge.js",
+    "./js/achievements.js",
     "./js/utils/canvas-input.js",
     "./js/games/snake.js",
     "./js/games/2048.js",
