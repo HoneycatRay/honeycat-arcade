@@ -90,6 +90,8 @@
                 type="button"
                 title="歷史統計"
                 aria-label="歷史統計"
+                data-i18n-title="header.stats"
+                data-i18n-aria-label="header.stats"
                 aria-haspopup="dialog"
                 aria-controls="statsModal"
             >
@@ -108,6 +110,35 @@
                     <line x1="6" y1="20" x2="6" y2="14" />
                     <line x1="12" y1="20" x2="12" y2="4" />
                     <line x1="18" y1="20" x2="18" y2="10" />
+                </svg>
+            </button>
+
+            <!-- 設定 -->
+            <button
+                id="settingsButton"
+                class="icon-button"
+                type="button"
+                title="設定"
+                aria-label="設定"
+                data-i18n-title="header.settings"
+                data-i18n-aria-label="header.settings"
+                aria-haspopup="dialog"
+                aria-controls="settingsModal"
+            >
+                <svg
+                    class="settings-button-icon"
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                >
+                    <circle cx="12" cy="12" r="3" />
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
                 </svg>
             </button>
 
@@ -142,8 +173,10 @@
             <button
                 id="themeButton"
                 class="icon-button"
+                type="button"
                 title="切換主題"
                 aria-label="切換主題"
+                data-i18n-title="header.theme"
             >
                 ◐
             </button>
@@ -152,8 +185,11 @@
             <button
                 id="fullscreenButton"
                 class="icon-button"
+                type="button"
                 title="全螢幕"
                 aria-label="全螢幕"
+                data-i18n-title="header.fullscreen"
+                data-i18n-aria-label="header.fullscreen"
             >
                 ⛶
             </button>
@@ -172,14 +208,14 @@
         <section class="hero">
 
             <div>
-                <span class="eyebrow">OFFLINE GAME COLLECTION</span>
+                <span class="eyebrow" data-i18n="hero.eyebrow">OFFLINE GAME COLLECTION</span>
 
                 <h2>
                     Play something<br>
                     simple.
                 </h2>
 
-                <p>
+                <p data-i18n="hero.subtitle">
                     一個可以完全離線遊玩的個人小遊戲平台。
                 </p>
 
@@ -197,6 +233,7 @@
                         id="randomGameButton"
                         class="primary-button"
                         type="button"
+                        data-i18n="hero.random"
                     >
                         隨機開玩
                     </button>
@@ -212,9 +249,9 @@
             <div class="section-header">
 
                 <div>
-                    <span class="section-label">GAME LIBRARY</span>
+                    <span class="section-label" data-i18n="library.label">GAME LIBRARY</span>
 
-                    <h2>所有遊戲</h2>
+                    <h2 data-i18n="library.title">所有遊戲</h2>
                 </div>
 
                 <div class="library-controls">
@@ -223,7 +260,7 @@
                     </span>
 
                     <div class="sort-controls">
-                        <span id="gameSortLabel">
+                        <span id="gameSortLabel" data-i18n="library.sort">
                             排序
                         </span>
 
@@ -258,6 +295,7 @@
                                     type="button"
                                     role="menuitemradio"
                                     data-sort-mode="recent"
+                                    data-i18n="library.sort.recent"
                                     aria-checked="true"
                                 >
                                     最近遊玩
@@ -267,6 +305,7 @@
                                     type="button"
                                     role="menuitemradio"
                                     data-sort-mode="name"
+                                    data-i18n="library.sort.name"
                                     aria-checked="false"
                                 >
                                     名稱
@@ -276,6 +315,7 @@
                                     type="button"
                                     role="menuitemradio"
                                     data-sort-mode="category"
+                                    data-i18n="library.sort.category"
                                     aria-checked="false"
                                 >
                                     類別
@@ -288,6 +328,7 @@
                             class="sort-direction-button"
                             type="button"
                             aria-label="切換排序方向"
+                            data-i18n-aria-label="library.sortDirectionAria"
                         >
                             ↓ 最新優先
                         </button>
@@ -319,6 +360,8 @@
                         type="search"
                         aria-label="搜尋遊戲"
                         placeholder="搜尋遊戲名稱、介紹或類別…"
+                        data-i18n-aria-label="library.searchAria"
+                        data-i18n-placeholder="library.searchPlaceholder"
                         autocomplete="off"
                         spellcheck="false"
                         enterkeyhint="search"
@@ -330,6 +373,8 @@
                         type="button"
                         aria-label="清除搜尋"
                         title="清除搜尋"
+                        data-i18n-aria-label="library.clearSearch"
+                        data-i18n-title="library.clearSearch"
                         hidden
                     >
                         ×
@@ -341,6 +386,7 @@
                     class="category-filter-bar"
                     role="group"
                     aria-label="遊戲分類篩選"
+                    data-i18n-aria-label="library.filterGroupAria"
                 ></div>
 
             </div>
@@ -361,6 +407,7 @@
                 <p
                     id="libraryEmptyTitle"
                     class="library-empty-title"
+                    data-i18n="library.emptyTitle"
                 >
                     找不到符合條件的遊戲
                 </p>
@@ -368,6 +415,7 @@
                 <p
                     id="libraryEmptyMessage"
                     class="library-empty-message"
+                    data-i18n="library.emptyMessage"
                 >
                     試試其他關鍵字，或切換回全部遊戲分類。
                 </p>
@@ -376,6 +424,7 @@
                     id="resetLibraryFiltersButton"
                     class="secondary-button"
                     type="button"
+                    data-i18n="library.resetFilters"
                 >
                     重置篩選
                 </button>
@@ -410,6 +459,8 @@
                 <button
                     id="closeGameButton"
                     class="text-button"
+                    type="button"
+                    data-i18n="game.backToLibrary"
                 >
                     ← 遊戲庫
                 </button>
@@ -429,6 +480,7 @@
                         <span
                             id="newBestBadge"
                             class="new-best-badge"
+                            data-i18n="game.newBest"
                             hidden
                         >新紀錄！</span>
 
@@ -444,6 +496,8 @@
                         type="button"
                         title="複製連結"
                         aria-label="複製連結"
+                        data-i18n-title="game.copyLink"
+                        data-i18n-aria-label="game.copyLink"
                     >
                         <svg
                             class="copy-link-icon"
@@ -463,7 +517,11 @@
                     <button
                         id="pauseButton"
                         class="icon-button"
+                        type="button"
                         title="暫停"
+                        aria-label="暫停"
+                        data-i18n-title="game.pause"
+                        data-i18n-aria-label="game.pause"
                     >
                         ⏸
                     </button>
@@ -471,7 +529,11 @@
                     <button
                         id="gameFullscreenButton"
                         class="icon-button"
+                        type="button"
                         title="全螢幕"
+                        aria-label="全螢幕"
+                        data-i18n-title="game.fullscreen"
+                        data-i18n-aria-label="game.fullscreen"
                     >
                         ⛶
                     </button>
@@ -502,6 +564,8 @@
                     type="button"
                     aria-label="關閉操作提示"
                     title="關閉提示"
+                    data-i18n-aria-label="game.dismissStatusAria"
+                    data-i18n-title="game.dismissStatusTitle"
                 >
                     ×
                 </button>
@@ -513,6 +577,8 @@
                 <button
                     id="instructionsButton"
                     class="secondary-button"
+                    type="button"
+                    data-i18n="game.instructions"
                 >
                     📖 遊戲說明
                 </button>
@@ -520,6 +586,8 @@
                 <button
                     id="restartButton"
                     class="primary-button"
+                    type="button"
+                    data-i18n="game.restart"
                 >
                     ↻ 重新開始
                 </button>
@@ -545,11 +613,16 @@
 
             <div class="instructions-header">
 
-                <h2>遊戲說明</h2>
+                <h2 data-i18n="instructions.title">遊戲說明</h2>
 
                 <button
                     id="closeInstructionsButton"
                     class="icon-button"
+                    type="button"
+                    aria-label="關閉遊戲說明"
+                    title="關閉遊戲說明"
+                    data-i18n-aria-label="instructions.close"
+                    data-i18n-title="instructions.close"
                 >
                     ×
                 </button>
@@ -580,7 +653,7 @@
 
             <div class="stats-header">
 
-                <h2 id="statsModalTitle">歷史統計</h2>
+                <h2 id="statsModalTitle" data-i18n="stats.title">歷史統計</h2>
 
                 <button
                     id="closeStatsButton"
@@ -588,6 +661,8 @@
                     type="button"
                     aria-label="關閉歷史統計"
                     title="關閉歷史統計"
+                    data-i18n-aria-label="stats.close"
+                    data-i18n-title="stats.close"
                 >
                     ×
                 </button>
@@ -601,6 +676,7 @@
                     class="stats-game-tabs"
                     role="tablist"
                     aria-label="選擇遊戲"
+                    data-i18n-aria-label="stats.selectGameAria"
                 ></div>
 
                 <div
@@ -613,8 +689,8 @@
                     aria-labelledby="statsChartTitle"
                 >
                     <div class="stats-section-header">
-                        <h3 id="statsChartTitle" class="stats-section-title">分數趨勢</h3>
-                        <span class="stats-section-subtitle">最近 20 場（由舊到新）</span>
+                        <h3 id="statsChartTitle" class="stats-section-title" data-i18n="stats.chart.title">分數趨勢</h3>
+                        <span class="stats-section-subtitle" data-i18n="stats.chart.subtitle">最近 20 場（由舊到新）</span>
                     </div>
                     <div
                         id="statsChartContainer"
@@ -627,8 +703,8 @@
                     aria-labelledby="statsHistoryTitle"
                 >
                     <div class="stats-section-header">
-                        <h3 id="statsHistoryTitle" class="stats-section-title">最近紀錄</h3>
-                        <span class="stats-section-subtitle">最多顯示最近 20 筆</span>
+                        <h3 id="statsHistoryTitle" class="stats-section-title" data-i18n="stats.history.title">最近紀錄</h3>
+                        <span class="stats-section-subtitle" data-i18n="stats.history.subtitle">最多顯示最近 20 筆</span>
                     </div>
                     <div
                         id="statsHistoryList"
@@ -641,8 +717,8 @@
                     aria-labelledby="statsDangerTitle"
                 >
                     <div class="stats-danger-header">
-                        <h3 id="statsDangerTitle" class="stats-section-title">資料管理</h3>
-                        <p class="stats-danger-description">
+                        <h3 id="statsDangerTitle" class="stats-section-title" data-i18n="stats.danger.title">資料管理</h3>
+                        <p class="stats-danger-description" data-i18n="stats.danger.description">
                             清除後的分數、歷史統計或平台偏好設定無法復原。
                         </p>
                     </div>
@@ -652,6 +728,7 @@
                             id="resetSingleGameButton"
                             class="danger-button"
                             type="button"
+                            data-i18n="stats.danger.resetSingle"
                         >
                             重置此遊戲紀錄
                         </button>
@@ -660,6 +737,7 @@
                             id="resetAllDataButton"
                             class="danger-button danger-button--strong"
                             type="button"
+                            data-i18n="stats.danger.resetAll"
                         >
                             全部重置
                         </button>
@@ -679,6 +757,7 @@
                                 id="confirmResetButton"
                                 class="danger-button danger-button--confirm"
                                 type="button"
+                                data-i18n="stats.danger.confirm"
                             >
                                 確認清除
                             </button>
@@ -686,6 +765,7 @@
                                 id="cancelResetButton"
                                 class="secondary-button"
                                 type="button"
+                                data-i18n="stats.danger.cancel"
                             >
                                 取消
                             </button>
@@ -707,10 +787,246 @@
     </div>
 
 
+    <!-- =========================
+         Settings Modal
+         ========================= -->
+    <div
+        id="settingsModal"
+        class="modal hidden"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="settingsModalTitle"
+    >
+
+        <div class="modal-backdrop"></div>
+
+        <div class="settings-window">
+
+            <div class="settings-header">
+
+                <h2 id="settingsModalTitle" data-i18n="settings.title">設定</h2>
+
+                <button
+                    id="closeSettingsButton"
+                    class="icon-button"
+                    type="button"
+                    aria-label="關閉設定"
+                    title="關閉設定"
+                    data-i18n-aria-label="settings.close"
+                    data-i18n-title="settings.close"
+                >
+                    ×
+                </button>
+
+            </div>
+
+            <div class="settings-body">
+
+                <!-- 外觀與動態 -->
+                <section class="settings-section" aria-labelledby="settingsAppearanceHeading">
+                    <h3 id="settingsAppearanceHeading" class="settings-section-title" data-i18n="settings.section.appearance">外觀與動態</h3>
+
+                    <div class="settings-card">
+                        <div class="settings-row settings-row--stacked">
+                            <div class="settings-row-info">
+                                <span id="settingsThemeLabel" class="settings-label" data-i18n="settings.theme.label">主題模式</span>
+                                <p class="settings-desc" data-i18n="settings.theme.desc">可自動跟隨系統外觀，或固定使用淺色／深色介面。</p>
+                            </div>
+                            <div
+                                id="settingsThemeControl"
+                                class="segmented-control"
+                                role="radiogroup"
+                                aria-labelledby="settingsThemeLabel"
+                            >
+                                <button
+                                    class="segmented-option"
+                                    type="button"
+                                    role="radio"
+                                    data-theme-option="system"
+                                    aria-checked="true"
+                                    data-i18n="settings.theme.system"
+                                >跟隨系統</button>
+                                <button
+                                    class="segmented-option"
+                                    type="button"
+                                    role="radio"
+                                    data-theme-option="light"
+                                    aria-checked="false"
+                                    data-i18n="settings.theme.light"
+                                >淺色</button>
+                                <button
+                                    class="segmented-option"
+                                    type="button"
+                                    role="radio"
+                                    data-theme-option="dark"
+                                    aria-checked="false"
+                                    data-i18n="settings.theme.dark"
+                                >深色</button>
+                            </div>
+                        </div>
+
+                        <div class="settings-row">
+                            <div class="settings-row-info">
+                                <label for="settingsReducedMotionToggle" class="settings-label" data-i18n="settings.motion.label">減少動態效果</label>
+                                <p class="settings-desc" data-i18n="settings.motion.desc">停用慶祝粒子與非必要過場動畫。</p>
+                            </div>
+                            <label class="toggle-switch">
+                                <input
+                                    id="settingsReducedMotionToggle"
+                                    type="checkbox"
+                                >
+                                <span class="toggle-switch-track" aria-hidden="true"></span>
+                            </label>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 音效 -->
+                <section class="settings-section" aria-labelledby="settingsAudioHeading">
+                    <h3 id="settingsAudioHeading" class="settings-section-title" data-i18n="settings.section.audio">音效</h3>
+
+                    <div class="settings-card">
+                        <div class="settings-row">
+                            <div class="settings-row-info">
+                                <label for="settingsSoundToggle" class="settings-label" data-i18n="settings.audio.muteLabel">平台音效</label>
+                                <p class="settings-desc" data-i18n="settings.audio.muteDesc">控制按鈕、破紀錄與遊戲事件合成音效。</p>
+                            </div>
+                            <label class="toggle-switch">
+                                <input
+                                    id="settingsSoundToggle"
+                                    type="checkbox"
+                                    checked
+                                >
+                                <span class="toggle-switch-track" aria-hidden="true"></span>
+                            </label>
+                        </div>
+
+                        <div class="settings-row settings-row--stacked">
+                            <div class="settings-volume-header">
+                                <label for="settingsVolumeSlider" class="settings-label" data-i18n="settings.audio.volumeLabel">音量</label>
+                                <span id="settingsVolumeValue" class="settings-volume-value">70%</span>
+                            </div>
+                            <input
+                                id="settingsVolumeSlider"
+                                class="settings-volume-slider"
+                                type="range"
+                                min="0"
+                                max="100"
+                                step="5"
+                                value="70"
+                            >
+                            <p
+                                id="settingsAudioUnsupported"
+                                class="settings-note"
+                                data-i18n="settings.audio.unsupported"
+                                hidden
+                            >目前瀏覽器環境不支援 Web Audio 音效。</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 語言 -->
+                <section class="settings-section" aria-labelledby="settingsLanguageHeading">
+                    <h3 id="settingsLanguageHeading" class="settings-section-title" data-i18n="settings.section.language">語言</h3>
+
+                    <div class="settings-card">
+                        <div class="settings-row settings-row--stacked">
+                            <div class="settings-row-info">
+                                <span id="settingsLanguageLabel" class="settings-label" data-i18n="settings.language.label">介面語言</span>
+                                <p class="settings-desc" data-i18n="settings.language.desc">即時切換平台介面文案與日期格式。</p>
+                            </div>
+                            <div
+                                id="settingsLanguageControl"
+                                class="segmented-control"
+                                role="radiogroup"
+                                aria-labelledby="settingsLanguageLabel"
+                            >
+                                <button
+                                    class="segmented-option"
+                                    type="button"
+                                    role="radio"
+                                    data-lang-option="zh-Hant"
+                                    aria-checked="true"
+                                    data-i18n="settings.language.zhHant"
+                                >繁體中文</button>
+                                <button
+                                    class="segmented-option"
+                                    type="button"
+                                    role="radio"
+                                    data-lang-option="en"
+                                    aria-checked="false"
+                                    data-i18n="settings.language.en"
+                                >English</button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 備份與資料管理 -->
+                <section class="settings-section" aria-labelledby="settingsDataHeading">
+                    <h3 id="settingsDataHeading" class="settings-section-title" data-i18n="settings.section.data">備份與資料管理</h3>
+
+                    <div class="settings-card">
+                        <div class="settings-row settings-row--stacked">
+                            <div class="settings-row-info">
+                                <span class="settings-label" data-i18n="settings.backup.label">JSON 存檔備份</span>
+                                <p class="settings-desc" data-i18n="settings.backup.desc">匯出所有遊戲最高分、歷史紀錄、收藏與平台偏好，或從 JSON 備份檔還原。</p>
+                            </div>
+                            <div class="settings-backup-actions">
+                                <button
+                                    id="exportBackupButton"
+                                    class="secondary-button"
+                                    type="button"
+                                    data-i18n="settings.backup.export"
+                                >匯出備份</button>
+                                <button
+                                    id="importBackupButton"
+                                    class="secondary-button"
+                                    type="button"
+                                    data-i18n="settings.backup.import"
+                                >匯入還原</button>
+                                <input
+                                    id="importBackupInput"
+                                    type="file"
+                                    accept="application/json,.json"
+                                    hidden
+                                >
+                            </div>
+                            <p
+                                id="settingsBackupFeedback"
+                                class="settings-feedback"
+                                aria-live="polite"
+                                hidden
+                            ></p>
+                        </div>
+
+                        <div class="settings-row">
+                            <div class="settings-row-info">
+                                <span class="settings-label" data-i18n="settings.data.manageLabel">統計與紀錄重置</span>
+                                <p class="settings-desc" data-i18n="settings.data.manageDesc">查看各款遊戲趨勢圖表，或重置單一／全部紀錄。</p>
+                            </div>
+                            <button
+                                id="openStatsFromSettingsButton"
+                                class="secondary-button settings-inline-button"
+                                type="button"
+                                data-i18n="settings.data.openStats"
+                            >開啟歷史統計</button>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
     <footer id="siteFooter" class="site-footer"></footer>
 
 
     <script src="js/storage.js"></script>
+    <script src="js/i18n.js"></script>
     <script src="js/audio.js"></script>
     <script src="js/virtual-joystick.js"></script>
     <script src="js/gamepad.js"></script>

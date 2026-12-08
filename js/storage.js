@@ -647,6 +647,338 @@ window.MiniArcadeStorage = (() => {
         keysToRemove.forEach(removeRawValue);
     }
 
+    function isPlainObject(value) {
+        if (
+            !value ||
+            typeof value !== "object" ||
+            Array.isArray(value)
+        ) {
+            return false;
+        }
+
+        const proto = Object.getPrototypeOf(value);
+        return proto === Object.prototype || proto === null;
+    }
+
+    const BACKUP_APP_ID = "honeycat-arcade";
+    const BACKUP_SCHEMA_VERSION = 1;
+    const MAX_BACKUP_KEYS = 500;
+    const MAX_BACKUP_KEY_LENGTH = 160;
+    const MAX_BACKUP_VALUE_LENGTH = 200000;
+    const FORBIDDEN_KEYS = new Set([
+        "__proto__",
+        "constructor",
+        "prototype"
+    ]);
+
+    function validateBackupEntry(key, value) {
+        if (
+            typeof key !== "string" ||
+            key.length === 0 ||
+            key.length > MAX_BACKUP_KEY_LENGTH ||
+            FORBIDDEN_KEYS.has(key) ||
+            !isManagedStorageKey(key)
+        ) {
+            return {
+                ok: false,
+                error: "INVALID_KEY",
+                detail: `不支援的儲存鍵：${String(key).slice(0, 60)}`
+            };
+        }
+
+        if (
+            typeof value !== "string" ||
+            value.length > MAX_BACKUP_VALUE_LENGTH
+        ) {
+            return {
+                ok: false,
+                error: "INVALID_VALUE",
+                detail: `儲存鍵「${key}」的值格式無效`
+            };
+        }
+
+        const isCanonicalStats =
+            key.startsWith(`${STORAGE_PREFIX}game:`) &&
+            key.endsWith(":stats");
+        const isLegacyData = key.startsWith(LEGACY_DATA_PREFIX);
+
+        if (isCanonicalStats || isLegacyData) {
+            let parsed;
+            try {
+                parsed = JSON.parse(value);
+            } catch {
+                return {
+                    ok: false,
+                    error: "INVALID_STATS_DATA",
+                    detail: `儲存鍵「${key}」的遊戲統計 JSON 無效`
+                };
+            }
+
+            if (
+                !isPlainObject(parsed) ||
+                typeof parsed.bestScore !== "number" ||
+                !Number.isFinite(parsed.bestScore) ||
+                !Array.isArray(parsed.history)
+            ) {
+                return {
+                    ok: false,
+                    error: "INVALID_STATS_DATA",
+                    detail: `儲存鍵「${key}」缺少有效的最高分或歷史紀錄`
+                };
+            }
+
+            if (
+                parsed.playCount !== undefined &&
+                (
+                    typeof parsed.playCount !== "number" ||
+                    !Number.isFinite(parsed.playCount) ||
+                    parsed.playCount < 0
+                )
+            ) {
+                return {
+                    ok: false,
+                    error: "INVALID_STATS_DATA",
+                    detail: `儲存鍵「${key}」的遊玩次數格式無效`
+                };
+            }
+
+            const hasInvalidHistoryEntry = parsed.history.some(
+                entry =>
+                    !isPlainObject(entry) ||
+                    typeof entry.score !== "number" ||
+                    !Number.isFinite(entry.score) ||
+                    typeof entry.date !== "string"
+            );
+
+            if (hasInvalidHistoryEntry) {
+                return {
+                    ok: false,
+                    error: "INVALID_STATS_DATA",
+                    detail: `儲存鍵「${key}」包含無效的歷史紀錄項目`
+                };
+            }
+
+            return { ok: true };
+        }
+
+        const isCanonicalLastPlayed =
+            key.startsWith(`${STORAGE_PREFIX}game:`) &&
+            key.endsWith(":lastPlayed");
+        const isLegacyLastPlayed = key.startsWith(LEGACY_LAST_PLAYED_PREFIX);
+
+        if (isCanonicalLastPlayed || isLegacyLastPlayed) {
+            if (parseLastPlayed(value) === null) {
+                return {
+                    ok: false,
+                    error: "INVALID_TIMESTAMP",
+                    detail: `儲存鍵「${key}」的時間戳記無效`
+                };
+            }
+
+            return { ok: true };
+        }
+
+        if (key === FAVORITES_KEY || key === LEGACY_FAVORITES_KEY) {
+            let parsed;
+            try {
+                parsed = JSON.parse(value);
+            } catch {
+                return {
+                    ok: false,
+                    error: "INVALID_FAVORITES",
+                    detail: `儲存鍵「${key}」的收藏清單 JSON 無效`
+                };
+            }
+
+            if (
+                !Array.isArray(parsed) ||
+                parsed.some(item => typeof item !== "string")
+            ) {
+                return {
+                    ok: false,
+                    error: "INVALID_FAVORITES",
+                    detail: `儲存鍵「${key}」的收藏清單格式無效`
+                };
+            }
+
+            return { ok: true };
+        }
+
+        if (key.startsWith(LEGACY_BEST_PREFIX)) {
+            const numeric = Number(value);
+            if (value.trim() === "" || !Number.isFinite(numeric)) {
+                return {
+                    ok: false,
+                    error: "INVALID_BEST_SCORE",
+                    detail: `儲存鍵「${key}」的最高分格式無效`
+                };
+            }
+
+            return { ok: true };
+        }
+
+        if (key.startsWith(LEGACY_HISTORY_PREFIX)) {
+            let parsed;
+            try {
+                parsed = JSON.parse(value);
+            } catch {
+                return {
+                    ok: false,
+                    error: "INVALID_HISTORY",
+                    detail: `儲存鍵「${key}」的歷史紀錄 JSON 無效`
+                };
+            }
+
+            if (
+                !Array.isArray(parsed) ||
+                parsed.some(
+                    entry =>
+                        !isPlainObject(entry) ||
+                        typeof entry.score !== "number" ||
+                        !Number.isFinite(entry.score) ||
+                        typeof entry.date !== "string"
+                )
+            ) {
+                return {
+                    ok: false,
+                    error: "INVALID_HISTORY",
+                    detail: `儲存鍵「${key}」的歷史紀錄項目無效`
+                };
+            }
+
+            return { ok: true };
+        }
+
+        return { ok: true };
+    }
+
+    /**
+     * 匯出所有 Honeycat Arcade 儲存資料為結構化備份物件
+     */
+    function exportAllData() {
+        const collectedKeys = new Set();
+
+        try {
+            for (let i = 0; i < localStorage.length; i++) {
+                const key = localStorage.key(i);
+
+                if (isManagedStorageKey(key)) {
+                    collectedKeys.add(key);
+                }
+            }
+        } catch (error) {
+            warnStorageUnavailable(error);
+        }
+
+        volatileStorage.forEach((value, key) => {
+            if (isManagedStorageKey(key)) {
+                collectedKeys.add(key);
+            }
+        });
+
+        const sortedKeys = Array.from(collectedKeys).sort();
+        const data = {};
+
+        sortedKeys.forEach(key => {
+            const value = getRawValue(key);
+
+            if (typeof value === "string") {
+                data[key] = value;
+            }
+        });
+
+        return {
+            app: BACKUP_APP_ID,
+            schemaVersion: BACKUP_SCHEMA_VERSION,
+            exportedAt: new Date().toISOString(),
+            data
+        };
+    }
+
+    /**
+     * 驗證並匯入 JSON 備份（支援 JSON 字串或已解析物件）
+     */
+    function importAllData(payload) {
+        let parsed = payload;
+
+        if (typeof payload === "string") {
+            try {
+                parsed = JSON.parse(payload);
+            } catch {
+                return {
+                    ok: false,
+                    error: "INVALID_JSON",
+                    detail: "檔案不是有效的 JSON 格式。"
+                };
+            }
+        }
+
+        if (!isPlainObject(parsed)) {
+            return {
+                ok: false,
+                error: "INVALID_FORMAT",
+                detail: "備份資料必須為 JSON 物件。"
+            };
+        }
+
+        if (
+            parsed.app !== BACKUP_APP_ID ||
+            parsed.schemaVersion !== BACKUP_SCHEMA_VERSION
+        ) {
+            return {
+                ok: false,
+                error: "UNSUPPORTED_SCHEMA",
+                detail: "不支援的備份格式或版本。"
+            };
+        }
+
+        if (!isPlainObject(parsed.data)) {
+            return {
+                ok: false,
+                error: "INVALID_DATA",
+                detail: "備份缺少有效的 data 欄位。"
+            };
+        }
+
+        const entries = Object.keys(parsed.data).map(key => [
+            key,
+            parsed.data[key]
+        ]);
+
+        if (entries.length > MAX_BACKUP_KEYS) {
+            return {
+                ok: false,
+                error: "TOO_MANY_KEYS",
+                detail: "備份項目數量超過上限。"
+            };
+        }
+
+        for (let i = 0; i < entries.length; i++) {
+            const [key, value] = entries[i];
+            const check = validateBackupEntry(key, value);
+
+            if (!check.ok) {
+                return check;
+            }
+        }
+
+        clearAllData();
+
+        let allPersisted = true;
+
+        entries.forEach(([key, value]) => {
+            if (!setRawValue(key, value)) {
+                allPersisted = false;
+            }
+        });
+
+        return {
+            ok: true,
+            importedCount: entries.length,
+            persisted: allPersisted
+        };
+    }
+
     return {
         getBestScore,
         getPlayCount,
@@ -660,6 +992,8 @@ window.MiniArcadeStorage = (() => {
         isFavorite,
         toggleFavorite,
         clearGameData,
-        clearAllData
+        clearAllData,
+        exportAllData,
+        importAllData
     };
 })();
