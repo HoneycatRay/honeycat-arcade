@@ -6,6 +6,7 @@
     }
 
     footer.setAttribute("aria-label", "頁尾");
+    footer.setAttribute("data-i18n-aria-label", "footer.aria");
     const isSuggestionPage = /\/suggestion\.html$/i.test(
         window.location.pathname
     );
@@ -16,29 +17,29 @@
     footer.innerHTML = `
         <div class="site-footer__main">
             <div class="site-footer__container">
-                <nav class="footer-nav" aria-label="頁尾導覽">
+                <nav class="footer-nav" aria-label="頁尾導覽" data-i18n-aria-label="footer.navAria">
                     <section class="footer-col">
                         <h2 class="footer-col__title">
                             <button class="footer-col__toggle" type="button" aria-expanded="true" aria-controls="footer-links-visit">
-                                <span>前往</span>
+                                <span data-i18n="footer.visit">前往</span>
                                 <span class="footer-col__chevron" aria-hidden="true"></span>
                             </button>
                         </h2>
                         <ul class="footer-col__list" id="footer-links-visit">
-                            <li><a href="https://sites.google.com/view/honeycatray" target="_blank" rel="noopener noreferrer">個人網站</a></li>
-                            <li><a href="suggestion.html"${suggestionLinkAttr}>建議與問題回報</a></li>
+                            <li><a href="https://sites.google.com/view/honeycatray" target="_blank" rel="noopener noreferrer" data-i18n="footer.personalSite">個人網站</a></li>
+                            <li><a href="suggestion.html"${suggestionLinkAttr} data-i18n="footer.suggestion">建議與問題回報</a></li>
                         </ul>
                     </section>
                     <section class="footer-col">
                         <h2 class="footer-col__title">
                             <button class="footer-col__toggle" type="button" aria-expanded="true" aria-controls="footer-links-about">
-                                <span>關於</span>
+                                <span data-i18n="footer.about">關於</span>
                                 <span class="footer-col__chevron" aria-hidden="true"></span>
                             </button>
                         </h2>
                         <ul class="footer-col__list" id="footer-links-about">
-                            <li><a href="https://sites.google.com/view/honeycatray/program/mini-arcade" target="_blank" rel="noopener noreferrer">專案介紹</a></li>
-                            <li><a href="https://github.com/HoneycatRay/honeycat-arcade" target="_blank" rel="noopener noreferrer">本專案 GitHub</a></li>
+                            <li><a href="https://sites.google.com/view/honeycatray/program/mini-arcade" target="_blank" rel="noopener noreferrer" data-i18n="footer.projectIntro">專案介紹</a></li>
+                            <li><a href="https://github.com/HoneycatRay/honeycat-arcade" target="_blank" rel="noopener noreferrer" data-i18n="footer.github">本專案 GitHub</a></li>
                         </ul>
                     </section>
                 </nav>
@@ -62,6 +63,13 @@
             </div>
         </div>
     `;
+
+    if (
+        window.MiniArcadeI18n &&
+        typeof window.MiniArcadeI18n.applyTranslations === "function"
+    ) {
+        window.MiniArcadeI18n.applyTranslations(footer);
+    }
 
     const mobileLayout = window.matchMedia("(max-width: 560px)");
     const columns = Array.from(

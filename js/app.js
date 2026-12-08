@@ -189,6 +189,62 @@
     const statsFeedback =
         document.getElementById("statsFeedback");
 
+    const settingsButton =
+        document.getElementById("settingsButton");
+
+    const settingsModal =
+        document.getElementById("settingsModal");
+
+    const closeSettingsButton =
+        document.getElementById("closeSettingsButton");
+
+    const settingsThemeControl =
+        document.getElementById("settingsThemeControl");
+
+    const settingsReducedMotionToggle =
+        document.getElementById("settingsReducedMotionToggle");
+
+    const settingsSoundToggle =
+        document.getElementById("settingsSoundToggle");
+
+    const settingsVolumeSlider =
+        document.getElementById("settingsVolumeSlider");
+
+    const settingsVolumeValue =
+        document.getElementById("settingsVolumeValue");
+
+    const settingsAudioUnsupported =
+        document.getElementById("settingsAudioUnsupported");
+
+    const settingsLanguageControl =
+        document.getElementById("settingsLanguageControl");
+
+    const exportBackupButton =
+        document.getElementById("exportBackupButton");
+
+    const importBackupButton =
+        document.getElementById("importBackupButton");
+
+    const importBackupInput =
+        document.getElementById("importBackupInput");
+
+    const settingsBackupFeedback =
+        document.getElementById("settingsBackupFeedback");
+
+    const openStatsFromSettingsButton =
+        document.getElementById("openStatsFromSettingsButton");
+
+    function t(key, params) {
+        if (
+            window.MiniArcadeI18n &&
+            typeof window.MiniArcadeI18n.t === "function"
+        ) {
+            return window.MiniArcadeI18n.t(key, params);
+        }
+
+        return key;
+    }
+
     /* =========================================
        State
        ========================================= */
@@ -196,6 +252,8 @@
     let currentGame = null;
 
     let currentGameInstance = null;
+
+    let currentScore = 0;
 
     const invalidActionThreshold = 3;
     const invalidActionWindow = 8000;
@@ -230,13 +288,18 @@
         games[0]?.id || null;
     let pendingStatsResetAction = null;
     let statsOpenedByKeyboard = false;
+    let settingsOpenedByKeyboard = false;
 
     const THEME_SETTING = "theme";
+    const REDUCED_MOTION_SETTING = "reducedMotion";
     const SORT_MODE_SETTING = "sortMode";
     const SORT_DIRECTION_SETTING_PREFIX = "sortDirection:";
     const SORT_MODES = ["recent", "name", "category"];
     const FILTER_ALL = "all";
     const FILTER_FAVORITES = "favorites";
+
+    let themePreference = "system";
+    let reducedMotionEnabled = false;
 
     let sortMode =
         MiniArcadeStorage.getSetting(SORT_MODE_SETTING);
@@ -511,6 +574,15 @@
             document.body.classList.add("embed-mode");
         }
 
+        if (
+            window.MiniArcadeI18n &&
+            typeof window.MiniArcadeI18n.applyTranslations === "function"
+        ) {
+            window.MiniArcadeI18n.applyTranslations(document);
+        }
+
+        initializeReducedMotion();
+
         initializeTheme();
 
         initializeAudioControls();
@@ -523,7 +595,33 @@
 
         renderGameLibrary();
 
+        renderSettingsModal();
+
         initializeButtons();
+
+        if (
+            window.MiniArcadeI18n &&
+            typeof window.MiniArcadeI18n.onChange === "function"
+        ) {
+            window.MiniArcadeI18n.onChange(() => {
+                syncThemeButtonLabels();
+                updateMuteButton();
+                updateSortMenu();
+                updateSortDirectionButton();
+                renderCategoryFilterBar();
+                renderHeroActions();
+                renderGameLibrary();
+                renderSettingsModal();
+
+                if (currentGame) {
+                    updateScore(currentScore);
+                }
+
+                if (isStatsModalOpen()) {
+                    renderStatsModal();
+                }
+            });
+        }
 
         window.addEventListener("hashchange", handleHashChange);
 
@@ -565,13 +663,14 @@
         if (continueGameButton) {
             if (lastPlayedGame) {
                 continueGameButton.hidden = false;
-                continueGameButton.textContent =
-                    `繼續遊玩：${lastPlayedGame.name}`;
+                continueGameButton.textContent = t("hero.continueGame", {
+                    name: lastPlayedGame.name
+                });
                 continueGameButton.classList.add("primary-button");
                 continueGameButton.classList.remove("secondary-button");
             } else {
                 continueGameButton.hidden = true;
-                continueGameButton.textContent = "繼續遊玩";
+                continueGameButton.textContent = t("hero.continue");
                 continueGameButton.classList.remove("primary-button");
                 continueGameButton.classList.remove("secondary-button");
             }
@@ -579,7 +678,7 @@
 
         if (randomGameButton) {
             randomGameButton.hidden = games.length === 0;
-            randomGameButton.textContent = "隨機開玩";
+            randomGameButton.textContent = t("hero.random");
             randomGameButton.classList.toggle(
                 "primary-button",
                 !lastPlayedGame
@@ -674,8 +773,11 @@
         gameGrid.innerHTML = "";
 
         gameCount.textContent = hasActiveLibraryFilters()
-            ? `顯示 ${filteredGames.length} / ${games.length} 款遊戲`
-            : `${games.length} 款遊戲`;
+            ? t("library.countFiltered", {
+                  shown: filteredGames.length,
+                  total: games.length
+              })
+            : t("library.count", { count: games.length });
 
         updateLibraryEmptyState(filteredGames.length);
 
@@ -758,23 +860,23 @@
             searchQuery.trim() === ""
         ) {
             if (libraryEmptyTitle) {
-                libraryEmptyTitle.textContent = "尚未收藏任何遊戲";
+                libraryEmptyTitle.textContent = t("library.emptyFavoritesTitle");
             }
 
             if (libraryEmptyMessage) {
-                libraryEmptyMessage.textContent =
-                    "點擊遊戲卡片右上角的星號，即可將常玩遊戲加入收藏。";
+                libraryEmptyMessage.textContent = t(
+                    "library.emptyFavoritesMessage"
+                );
             }
             return;
         }
 
         if (libraryEmptyTitle) {
-            libraryEmptyTitle.textContent = "找不到符合條件的遊戲";
+            libraryEmptyTitle.textContent = t("library.emptyTitle");
         }
 
         if (libraryEmptyMessage) {
-            libraryEmptyMessage.textContent =
-                "試試其他關鍵字，或切換回全部遊戲分類。";
+            libraryEmptyMessage.textContent = t("library.emptyMessage");
         }
     }
 
@@ -786,8 +888,12 @@
         categoryFilterBar.innerHTML = "";
 
         const filterItems = [
-            { value: FILTER_ALL, label: "全部" },
-            { value: FILTER_FAVORITES, label: "收藏", isFavorites: true },
+            { value: FILTER_ALL, label: t("library.filter.all") },
+            {
+                value: FILTER_FAVORITES,
+                label: t("library.filter.favorites"),
+                isFavorites: true
+            },
             ...getAvailableCategories().map(category => ({
                 value: category,
                 label: category
@@ -1195,26 +1301,24 @@
         if (sortMode === "recent") {
             const newestFirst = sortDirection === "desc";
 
-            sortDirectionButton.textContent =
-                newestFirst ? "↓ 最新優先" : "↑ 最早優先";
+            sortDirectionButton.textContent = newestFirst
+                ? t("library.sortDir.recent.desc")
+                : t("library.sortDir.recent.asc");
             sortDirectionButton.setAttribute(
                 "aria-label",
-                newestFirst
-                    ? "切換為最早遊玩優先"
-                    : "切換為最近遊玩優先"
+                t("library.sortDirectionAria")
             );
             return;
         }
 
         const ascending = sortDirection === "asc";
 
-        sortDirectionButton.textContent =
-            ascending ? "↑ A 到 Z" : "↓ Z 到 A";
+        sortDirectionButton.textContent = ascending
+            ? t("library.sortDir.name.asc")
+            : t("library.sortDir.name.desc");
         sortDirectionButton.setAttribute(
             "aria-label",
-            ascending
-                ? "切換為 Z 到 A 排序"
-                : "切換為 A 到 Z 排序"
+            t("library.sortDirectionAria")
         );
     }
 
@@ -1294,6 +1398,14 @@
         const tagsMarkup =
             createGameCardTagsMarkup(game);
 
+        const bestLabel = escapeHtml(
+            `${t("library.card.best")} ${bestScore}`
+        );
+        const playsLabel = escapeHtml(
+            `${t("library.card.plays")} ${t("library.card.playsUnit", { count: playCount })}`
+        );
+        const playCta = escapeHtml(t("library.card.play"));
+
         card.innerHTML = `
             <div class="game-card-top">
                 <div class="game-card-icon">
@@ -1331,15 +1443,15 @@
                 <div class="game-card-footer">
 
                     <div class="game-card-stats">
-                        <span>最佳 ${bestScore}</span>
-                        <span>遊玩 ${playCount} 次</span>
+                        <span>${bestLabel}</span>
+                        <span>${playsLabel}</span>
                     </div>
 
                     <button
                         class="primary-button game-play-button"
                         type="button"
                     >
-                        開始遊戲
+                        ${playCta}
                     </button>
 
                 </div>
@@ -1352,16 +1464,11 @@
 
         if (favoriteButton) {
             favoriteButton.dataset.favoriteGameId = game.id;
-            favoriteButton.setAttribute(
-                "aria-label",
-                isFavorited
-                    ? `取消收藏 ${game.name}`
-                    : `收藏 ${game.name}`
-            );
-            favoriteButton.setAttribute(
-                "title",
-                isFavorited ? "取消收藏" : "加入收藏"
-            );
+            const favLabel = isFavorited
+                ? t("library.favoriteRemove", { name: game.name })
+                : t("library.favoriteAdd", { name: game.name });
+            favoriteButton.setAttribute("aria-label", favLabel);
+            favoriteButton.setAttribute("title", favLabel);
 
             favoriteButton.addEventListener("click", event => {
                 event.stopPropagation();
@@ -1538,8 +1645,8 @@
 
     function isReducedMotionPreferred() {
         return Boolean(
-            window.matchMedia &&
-            window.matchMedia("(prefers-reduced-motion: reduce)").matches
+            reducedMotionEnabled ||
+            document.documentElement.dataset.reducedMotion === "true"
         );
     }
 
@@ -1630,9 +1737,8 @@
     }
 
     function updateScore(score) {
-
-        gameScore.textContent =
-            `分數 ${score}`;
+        currentScore = score;
+        gameScore.textContent = t("game.score", { score });
     }
 
     function markGameInProgress() {
@@ -1712,8 +1818,7 @@
 
         if (gameStatus && gameStatusMessage) {
             gameStatus.classList.remove("is-fading");
-            gameStatusMessage.textContent =
-                "已自動暫停，隨時可繼續遊玩。";
+            gameStatusMessage.textContent = t("game.status.autoPaused");
             gameStatus.hidden = false;
         }
     }
@@ -1784,11 +1889,7 @@
             );
         }
 
-        const prefersReducedMotion =
-            typeof window.matchMedia === "function" &&
-            window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-        if (prefersReducedMotion) {
+        if (isReducedMotionPreferred()) {
             copyStatusHideTimer = window.setTimeout(
                 dismissCopyStatus,
                 copyStatusDisplayDelay
@@ -1898,12 +1999,9 @@
         }
 
         if (copied) {
-            showCopyLinkStatus("已複製遊戲連結", true);
+            showCopyLinkStatus(t("game.status.copySuccess"), true);
         } else {
-            showCopyLinkStatus(
-                "複製失敗，請從網址列手動複製連結",
-                false
-            );
+            showCopyLinkStatus(t("game.status.copyFailed"), false);
         }
     }
 
@@ -1935,8 +2033,7 @@
             hasReportedValidActionForHint = false;
             gameStatusSource = "instruction";
             gameStatus.classList.remove("is-fading");
-            gameStatusMessage.textContent =
-                "操作不太順利嗎？點擊「遊戲說明」查看操作方式。";
+            gameStatusMessage.textContent = t("game.status.invalidAction");
             gameStatus.hidden = false;
             instructionsButton.classList.add(
                 "needs-attention"
@@ -2054,6 +2151,7 @@
             currentGameIsOver ||
             !gameModal.classList.contains("is-open") ||
             instructionsModal.classList.contains("is-open") ||
+            isSettingsModalOpen() ||
             isStatsModalOpen() ||
             event.defaultPrevented ||
             event.isComposing ||
@@ -2152,6 +2250,13 @@
         return instructionsModal.classList.contains("is-open");
     }
 
+    function isSettingsModalOpen() {
+        return Boolean(
+            settingsModal &&
+            settingsModal.classList.contains("is-open")
+        );
+    }
+
     function isStatsModalOpen() {
         return Boolean(
             statsModal &&
@@ -2163,6 +2268,7 @@
         const hasOpenModal =
             gameModal.classList.contains("is-open") ||
             isInstructionsOpen() ||
+            isSettingsModalOpen() ||
             isStatsModalOpen();
 
         document.body.classList.toggle("modal-open", hasOpenModal);
@@ -2200,6 +2306,7 @@
             currentGameIsOver ||
             !gameModal.classList.contains("is-open") ||
             isInstructionsOpen() ||
+            isSettingsModalOpen() ||
             isStatsModalOpen() ||
             !currentGameInstance ||
             typeof currentGameInstance.togglePause !== "function"
@@ -2309,6 +2416,13 @@
        ========================================= */
 
     function formatStatsTimestamp(value) {
+        if (
+            window.MiniArcadeI18n &&
+            typeof window.MiniArcadeI18n.formatDateTime === "function"
+        ) {
+            return window.MiniArcadeI18n.formatDateTime(value);
+        }
+
         const date = new Date(value);
 
         if (Number.isNaN(date.getTime())) {
@@ -2436,26 +2550,26 @@
         const lastPlayedText =
             resolvedLastPlayedMs > 0
                 ? formatStatsTimestamp(resolvedLastPlayedMs)
-                : "尚未遊玩";
+                : t("stats.neverPlayed");
 
         const cards = [
             {
-                label: "最高分",
+                label: t("stats.metric.best"),
                 value: String(bestScore),
                 compact: false
             },
             {
-                label: "平均分",
+                label: t("stats.metric.average"),
                 value: formatAverageScore(history),
                 compact: false
             },
             {
-                label: "遊玩次數",
-                value: `${playCount} 次`,
+                label: t("stats.metric.plays"),
+                value: t("library.card.playsUnit", { count: playCount }),
                 compact: false
             },
             {
-                label: "最後遊玩時間",
+                label: t("stats.metric.lastPlayed"),
                 value: lastPlayedText,
                 compact: true
             }
@@ -2491,8 +2605,9 @@
         if (!Array.isArray(history) || history.length === 0) {
             const emptyState = document.createElement("div");
             emptyState.className = "stats-empty-state";
-            emptyState.textContent =
-                "尚無分數趨勢資料，完成一局遊戲後即可查看曲線。";
+            emptyState.textContent = t("stats.chart.empty", {
+                name: game.name
+            });
             statsChartContainer.appendChild(emptyState);
             return;
         }
@@ -2519,7 +2634,11 @@
             class: "stats-trend-svg",
             viewBox: `0 0 ${width} ${height}`,
             role: "img",
-            "aria-label": `${game.name} 最近 ${pointsData.length} 場分數趨勢圖，最低 ${minScore} 分，最高 ${maxScore} 分`
+            "aria-label": t("stats.chart.aria", {
+                name: game.name,
+                count: pointsData.length,
+                max: maxScore
+            })
         });
 
         if (pointsData.length === 1) {
@@ -2575,7 +2694,11 @@
                 r: 5
             });
             const title = createSvgElement("title");
-            title.textContent = `${formatStatsTimestamp(singleEntry.date)}：${singleEntry.score} 分`;
+            title.textContent = t("stats.chart.pointTitle", {
+                index: 1,
+                score: singleEntry.score,
+                date: formatStatsTimestamp(singleEntry.date)
+            });
             dot.appendChild(title);
             svg.appendChild(dot);
 
@@ -2585,7 +2708,9 @@
                 y: midY - 15,
                 "text-anchor": "middle"
             });
-            scoreLabel.textContent = `${singleEntry.score} 分`;
+            scoreLabel.textContent = t("stats.history.scoreUnit", {
+                score: singleEntry.score
+            });
             svg.appendChild(scoreLabel);
 
             const xLabel = createSvgElement("text", {
@@ -2594,9 +2719,7 @@
                 y: height - 8,
                 "text-anchor": "middle"
             });
-            xLabel.textContent = shortDate
-                ? `第 1 場（${shortDate}）`
-                : "第 1 場";
+            xLabel.textContent = shortDate || "#1";
             svg.appendChild(xLabel);
 
             statsChartContainer.appendChild(svg);
@@ -2679,7 +2802,7 @@
                       plotHeight -
                       ((entry.score - minScore) / scoreRange) * plotHeight;
 
-            return { x, y, entry };
+            return { x, y, entry, index };
         });
 
         const areaPathParts = [
@@ -2721,7 +2844,11 @@
                 r: isBest ? 4.5 : 3.5
             });
             const title = createSvgElement("title");
-            title.textContent = `${formatStatsTimestamp(point.entry.date)}：${point.entry.score} 分`;
+            title.textContent = t("stats.chart.pointTitle", {
+                index: point.index + 1,
+                score: point.entry.score,
+                date: formatStatsTimestamp(point.entry.date)
+            });
             circle.appendChild(title);
             svg.appendChild(circle);
         });
@@ -2732,7 +2859,7 @@
             y: height - 8,
             "text-anchor": "start"
         });
-        startLabel.textContent = "較早（第 1 場）";
+        startLabel.textContent = "#1";
         svg.appendChild(startLabel);
 
         const endLabel = createSvgElement("text", {
@@ -2741,7 +2868,7 @@
             y: height - 8,
             "text-anchor": "end"
         });
-        endLabel.textContent = `最新（第 ${pointsData.length} 場）`;
+        endLabel.textContent = `#${pointsData.length}`;
         svg.appendChild(endLabel);
 
         statsChartContainer.appendChild(svg);
@@ -2762,7 +2889,7 @@
             statsHistoryList.removeAttribute("role");
             const emptyState = document.createElement("div");
             emptyState.className = "stats-empty-state";
-            emptyState.textContent = "尚未有遊玩分數紀錄。";
+            emptyState.textContent = t("stats.history.empty");
             statsHistoryList.appendChild(emptyState);
             return;
         }
@@ -2794,13 +2921,15 @@
             if (bestScore > 0 && entry.score === bestScore) {
                 const badge = document.createElement("span");
                 badge.className = "stats-best-badge";
-                badge.textContent = "個人最佳";
+                badge.textContent = t("stats.history.bestBadge");
                 result.appendChild(badge);
             }
 
             const scoreText = document.createElement("span");
             scoreText.className = "stats-history-score";
-            scoreText.textContent = `${entry.score} 分`;
+            scoreText.textContent = t("stats.history.scoreUnit", {
+                score: entry.score
+            });
             result.appendChild(scoreText);
 
             item.appendChild(meta);
@@ -2851,8 +2980,7 @@
 
         if (resetSingleGameButton) {
             resetSingleGameButton.disabled = false;
-            resetSingleGameButton.textContent =
-                `重置「${activeGame.name}」紀錄`;
+            resetSingleGameButton.textContent = t("stats.danger.resetSingle");
         }
     }
 
@@ -2884,13 +3012,14 @@
         clearStatsFeedback();
 
         if (action === "single") {
-            statsConfirmMessage.textContent =
-                `確定要清除「${activeGame.name}」的最高分與歷史紀錄嗎？此操作無法復原。`;
-            confirmResetButton.textContent = "確認重置此遊戲";
+            statsConfirmMessage.textContent = t(
+                "stats.danger.confirmSingle",
+                { name: activeGame.name }
+            );
+            confirmResetButton.textContent = t("stats.danger.confirm");
         } else {
-            statsConfirmMessage.textContent =
-                "確定要清除全部遊戲的最高分、歷史統計、收藏與平台設定（主題、排序、音效）嗎？此操作無法復原。";
-            confirmResetButton.textContent = "確認全部重置";
+            statsConfirmMessage.textContent = t("stats.danger.confirmAll");
+            confirmResetButton.textContent = t("stats.danger.confirm");
         }
 
         statsConfirmBox.hidden = false;
@@ -2913,24 +3042,56 @@
         }
     }
 
-    function resetPlatformUiSettingsAfterClearAll() {
-        const prefersDark =
-            window.matchMedia(
-                "(prefers-color-scheme: dark)"
-            ).matches;
+    function syncAllSettingsFromStorage() {
+        const savedTheme =
+            MiniArcadeStorage.getSetting(THEME_SETTING);
 
-        applyTheme(
-            prefersDark ? "dark" : "light",
-            { persist: false }
-        );
+        if (
+            savedTheme === "system" ||
+            savedTheme === "light" ||
+            savedTheme === "dark"
+        ) {
+            applyThemePreference(savedTheme, { persist: false });
+        } else {
+            applyThemePreference("system", { persist: false });
+        }
 
-        sortMode = "recent";
+        const savedMotion =
+            MiniArcadeStorage.getSetting(REDUCED_MOTION_SETTING);
+
+        if (savedMotion === "true" || savedMotion === "false") {
+            applyReducedMotion(savedMotion === "true", { persist: false });
+        } else {
+            applyReducedMotion(getSystemReducedMotion(), { persist: false });
+        }
+
+        if (
+            window.MiniArcadeAudio &&
+            typeof window.MiniArcadeAudio.reloadFromStorage === "function"
+        ) {
+            window.MiniArcadeAudio.reloadFromStorage();
+        }
+
+        if (
+            window.MiniArcadeI18n &&
+            typeof window.MiniArcadeI18n.reloadFromStorage === "function"
+        ) {
+            window.MiniArcadeI18n.reloadFromStorage();
+        }
+
+        const savedSort =
+            MiniArcadeStorage.getSetting(SORT_MODE_SETTING);
+        sortMode = SORT_MODES.includes(savedSort) ? savedSort : "recent";
         sortDirection = getSavedSortDirection(sortMode);
         updateSortMenu();
         updateSortDirectionButton();
         closeSortMenu();
-
         updateMuteButton();
+        renderSettingsModal();
+    }
+
+    function resetPlatformUiSettingsAfterClearAll() {
+        syncAllSettingsFromStorage();
     }
 
     function executePendingStatsReset() {
@@ -2949,7 +3110,9 @@
                 renderStatsModal();
                 renderHeroActions();
                 renderGameLibrary();
-                setStatsFeedback(`已清除「${activeGame.name}」的紀錄。`);
+                setStatsFeedback(
+                    t("stats.danger.feedbackSingle", { name: activeGame.name })
+                );
             } else {
                 hideResetConfirmation();
             }
@@ -2960,12 +3123,6 @@
         if (pendingStatsResetAction === "all") {
             playAudioEffect("playClick");
 
-            const audio = window.MiniArcadeAudio;
-
-            if (audio && typeof audio.setMuted === "function") {
-                audio.setMuted(false);
-            }
-
             MiniArcadeStorage.clearAllData();
             resetPlatformUiSettingsAfterClearAll();
             hideResetConfirmation();
@@ -2973,7 +3130,7 @@
             renderCategoryFilterBar();
             resetLibraryFilters();
             renderHeroActions();
-            setStatsFeedback("已清除全部遊戲紀錄、收藏與平台設定。");
+            setStatsFeedback(t("stats.danger.feedbackAll"));
         }
     }
 
@@ -3065,64 +3222,342 @@
     }
 
     /* =========================================
-       Theme
+       Settings Modal & Backup
        ========================================= */
 
-    function initializeTheme() {
-
-        const savedTheme =
-            MiniArcadeStorage.getSetting(
-                THEME_SETTING
-            );
-
-        if (
-            savedTheme === "dark" ||
-            savedTheme === "light"
-        ) {
-
-            applyTheme(savedTheme);
-
+    function setSettingsBackupFeedback(message, tone = "") {
+        if (!settingsBackupFeedback) {
             return;
         }
 
-        const prefersDark =
-            window.matchMedia(
-                "(prefers-color-scheme: dark)"
-            ).matches;
+        settingsBackupFeedback.textContent = message;
+        settingsBackupFeedback.classList.remove(
+            "settings-feedback--success",
+            "settings-feedback--error"
+        );
 
-        applyTheme(
-            prefersDark
-                ? "dark"
-                : "light"
+        if (tone === "success") {
+            settingsBackupFeedback.classList.add("settings-feedback--success");
+        } else if (tone === "error") {
+            settingsBackupFeedback.classList.add("settings-feedback--error");
+        }
+
+        settingsBackupFeedback.hidden = !message;
+    }
+
+    function renderSettingsModal() {
+        if (settingsThemeControl) {
+            settingsThemeControl
+                .querySelectorAll("[data-theme-option]")
+                .forEach(btn => {
+                    const isSelected =
+                        btn.getAttribute("data-theme-option") ===
+                        themePreference;
+                    btn.setAttribute("aria-checked", String(isSelected));
+                });
+        }
+
+        if (settingsReducedMotionToggle) {
+            settingsReducedMotionToggle.checked = reducedMotionEnabled;
+        }
+
+        const audio = window.MiniArcadeAudio;
+        const audioSupported =
+            Boolean(audio) &&
+            (typeof audio.isSupported !== "function" || audio.isSupported());
+        const muted =
+            audio && typeof audio.isMuted === "function"
+                ? Boolean(audio.isMuted())
+                : false;
+        const volume =
+            audio && typeof audio.getVolume === "function"
+                ? audio.getVolume()
+                : 0.7;
+        const volumePercent = Math.round(volume * 100);
+
+        if (settingsSoundToggle) {
+            settingsSoundToggle.checked = !muted;
+            settingsSoundToggle.disabled = !audioSupported;
+        }
+
+        if (settingsVolumeSlider) {
+            settingsVolumeSlider.value = String(volumePercent);
+            settingsVolumeSlider.disabled = !audioSupported || muted;
+        }
+
+        if (settingsVolumeValue) {
+            settingsVolumeValue.textContent = `${volumePercent}%`;
+        }
+
+        if (settingsAudioUnsupported) {
+            settingsAudioUnsupported.hidden = audioSupported;
+        }
+
+        if (settingsLanguageControl) {
+            const activeLang =
+                window.MiniArcadeI18n &&
+                typeof window.MiniArcadeI18n.getLanguage === "function"
+                    ? window.MiniArcadeI18n.getLanguage()
+                    : "zh-Hant";
+
+            settingsLanguageControl
+                .querySelectorAll("[data-lang-option]")
+                .forEach(btn => {
+                    const isSelected =
+                        btn.getAttribute("data-lang-option") === activeLang;
+                    btn.setAttribute("aria-checked", String(isSelected));
+                });
+        }
+    }
+
+    function openSettingsModal(options = {}) {
+        if (!settingsModal) {
+            return;
+        }
+
+        playAudioEffect("playClick");
+        closeSortMenu();
+        setSettingsBackupFeedback("");
+        renderSettingsModal();
+
+        settingsModal.classList.remove("hidden");
+        settingsModal.classList.add("is-open");
+        syncModalOpenBodyClass();
+
+        const settingsBody = settingsModal.querySelector(".settings-body");
+        if (settingsBody) {
+            settingsBody.scrollTop = 0;
+        }
+
+        settingsOpenedByKeyboard = Boolean(options.byKeyboard);
+
+        if (settingsOpenedByKeyboard && closeSettingsButton) {
+            closeSettingsButton.focus();
+        } else if (document.activeElement instanceof HTMLElement) {
+            document.activeElement.blur();
+        }
+    }
+
+    function closeSettingsModal(options = {}) {
+        if (!isSettingsModalOpen()) {
+            return;
+        }
+
+        if (!options.silent) {
+            playAudioEffect("playClick");
+        }
+
+        settingsModal.classList.add("hidden");
+        settingsModal.classList.remove("is-open");
+        syncModalOpenBodyClass();
+
+        if (!options.skipRestoreFocus) {
+            if (settingsOpenedByKeyboard && settingsButton) {
+                settingsButton.focus();
+            } else if (document.activeElement instanceof HTMLElement) {
+                document.activeElement.blur();
+            }
+        }
+
+        settingsOpenedByKeyboard = false;
+    }
+
+    function handleExportBackup() {
+        playAudioEffect("playClick");
+
+        if (
+            !window.MiniArcadeStorage ||
+            typeof window.MiniArcadeStorage.exportAllData !== "function"
+        ) {
+            return;
+        }
+
+        const payload = window.MiniArcadeStorage.exportAllData();
+        const json = JSON.stringify(payload, null, 2);
+        const now = new Date();
+        const yyyy = now.getFullYear();
+        const mm = String(now.getMonth() + 1).padStart(2, "0");
+        const dd = String(now.getDate()).padStart(2, "0");
+        const filename = `honeycat-arcade-backup-${yyyy}-${mm}-${dd}.json`;
+
+        const blob = new Blob([json], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement("a");
+        anchor.href = url;
+        anchor.download = filename;
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+
+        window.setTimeout(() => {
+            URL.revokeObjectURL(url);
+        }, 1000);
+
+        const count = Object.keys(payload.data || {}).length;
+        setSettingsBackupFeedback(
+            t("settings.backup.exportSuccess", { count }),
+            "success"
         );
     }
 
-    function applyTheme(theme, options = {}) {
+    function applyImportedBackupPayload(rawContent) {
+        if (
+            !window.MiniArcadeStorage ||
+            typeof window.MiniArcadeStorage.importAllData !== "function"
+        ) {
+            return;
+        }
 
-        const shouldPersist =
-            options.persist !== false;
+        const result = window.MiniArcadeStorage.importAllData(rawContent);
 
-        document.documentElement.dataset.theme =
-            theme;
+        if (!result || !result.ok) {
+            const errorKey =
+                result && result.error
+                    ? `backup.error.${result.error}`
+                    : "backup.error.INVALID_FORMAT";
+            const reason = t(errorKey);
+            setSettingsBackupFeedback(
+                t("settings.backup.importError", { reason }),
+                "error"
+            );
+            return;
+        }
+
+        syncAllSettingsFromStorage();
+        renderCategoryFilterBar();
+        renderHeroActions();
+        renderGameLibrary();
+
+        if (isStatsModalOpen()) {
+            renderStatsModal();
+        }
+
+        setSettingsBackupFeedback(
+            t("settings.backup.importSuccess", {
+                count: result.importedCount || 0
+            }),
+            "success"
+        );
+    }
+
+    function handleImportBackupFile(event) {
+        const input = event.target;
+        const file = input && input.files ? input.files[0] : null;
+
+        if (!file) {
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = () => {
+            applyImportedBackupPayload(String(reader.result || ""));
+        };
+        reader.onerror = () => {
+            setSettingsBackupFeedback(t("settings.backup.readError"), "error");
+        };
+        reader.readAsText(file);
+    }
+
+    /* =========================================
+       Theme & Reduced Motion
+       ========================================= */
+
+    function getSystemTheme() {
+        return window.matchMedia &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches
+            ? "dark"
+            : "light";
+    }
+
+    function getSystemReducedMotion() {
+        return Boolean(
+            window.matchMedia &&
+            window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        );
+    }
+
+    function initializeReducedMotion() {
+        const saved =
+            MiniArcadeStorage.getSetting(REDUCED_MOTION_SETTING);
+
+        if (saved === "true" || saved === "false") {
+            applyReducedMotion(saved === "true", { persist: false });
+            return;
+        }
+
+        applyReducedMotion(getSystemReducedMotion(), { persist: false });
+    }
+
+    function applyReducedMotion(enabled, options = {}) {
+        const shouldPersist = options.persist !== false;
+        reducedMotionEnabled = Boolean(enabled);
+
+        if (reducedMotionEnabled) {
+            document.documentElement.dataset.reducedMotion = "true";
+        } else {
+            delete document.documentElement.dataset.reducedMotion;
+        }
 
         if (shouldPersist) {
             MiniArcadeStorage.setSetting(
-                THEME_SETTING,
-                theme
+                REDUCED_MOTION_SETTING,
+                reducedMotionEnabled ? "true" : "false"
             );
         }
 
-        themeButton.textContent =
-            theme === "dark"
-                ? "☀"
-                : "◐";
+        renderSettingsModal();
+    }
 
+    function initializeTheme() {
+        const savedTheme =
+            MiniArcadeStorage.getSetting(THEME_SETTING);
+
+        if (
+            savedTheme === "dark" ||
+            savedTheme === "light" ||
+            savedTheme === "system"
+        ) {
+            applyThemePreference(savedTheme, { persist: false });
+        } else {
+            applyThemePreference("system", { persist: false });
+        }
+
+        if (typeof window.matchMedia === "function") {
+            const mediaQuery = window.matchMedia(
+                "(prefers-color-scheme: dark)"
+            );
+            const handleSystemThemeChange = () => {
+                if (themePreference === "system") {
+                    applyResolvedTheme(getSystemTheme());
+                }
+            };
+
+            if (typeof mediaQuery.addEventListener === "function") {
+                mediaQuery.addEventListener("change", handleSystemThemeChange);
+            } else if (typeof mediaQuery.addListener === "function") {
+                mediaQuery.addListener(handleSystemThemeChange);
+            }
+        }
+    }
+
+    function syncThemeButtonLabels() {
+        if (!themeButton) {
+            return;
+        }
+
+        const resolvedTheme = document.documentElement.dataset.theme;
+        themeButton.textContent = resolvedTheme === "dark" ? "☀" : "◐";
         themeButton.setAttribute(
             "aria-label",
-            theme === "dark"
-                ? "切換為淺色模式"
-                : "切換為深色模式"
+            resolvedTheme === "dark"
+                ? t("header.themeToLight")
+                : t("header.themeToDark")
         );
+    }
+
+    function applyResolvedTheme(resolvedTheme) {
+        document.documentElement.dataset.theme = resolvedTheme;
+        syncThemeButtonLabels();
 
         /*
          * 如果目前正在玩遊戲，
@@ -3132,9 +3567,27 @@
             currentGameInstance &&
             typeof currentGameInstance.refresh === "function"
         ) {
-
             currentGameInstance.refresh();
         }
+    }
+
+    function applyThemePreference(mode, options = {}) {
+        const shouldPersist = options.persist !== false;
+        const normalizedMode =
+            mode === "light" || mode === "dark" || mode === "system"
+                ? mode
+                : "system";
+
+        themePreference = normalizedMode;
+
+        if (shouldPersist) {
+            MiniArcadeStorage.setSetting(THEME_SETTING, normalizedMode);
+        }
+
+        const resolvedTheme =
+            normalizedMode === "system" ? getSystemTheme() : normalizedMode;
+        applyResolvedTheme(resolvedTheme);
+        renderSettingsModal();
     }
 
     function toggleTheme() {
@@ -3144,10 +3597,11 @@
         const currentTheme =
             document.documentElement.dataset.theme;
 
-        applyTheme(
+        applyThemePreference(
             currentTheme === "dark"
                 ? "light"
-                : "dark"
+                : "dark",
+            { persist: true }
         );
     }
 
@@ -3183,7 +3637,7 @@
         muteButton.setAttribute("aria-pressed", String(muted));
         muteButton.classList.toggle("is-muted", muted);
 
-        const label = muted ? "開啟音效" : "關閉音效";
+        const label = muted ? t("header.muteOff") : t("header.muteOn");
         muteButton.setAttribute("aria-label", label);
         muteButton.setAttribute("title", label);
     }
@@ -3197,6 +3651,7 @@
 
         const muted = audio.toggleMute();
         updateMuteButton();
+        renderSettingsModal();
 
         if (!muted) {
             playAudioEffect("playClick");
@@ -3630,6 +4085,148 @@
             );
         }
 
+        if (settingsButton) {
+            settingsButton.addEventListener("click", event => {
+                openSettingsModal({ byKeyboard: event.detail === 0 });
+            });
+        }
+
+        if (closeSettingsButton) {
+            closeSettingsButton.addEventListener("click", () => {
+                closeSettingsModal();
+            });
+        }
+
+        if (settingsModal) {
+            const settingsBackdrop =
+                settingsModal.querySelector(".modal-backdrop");
+
+            if (settingsBackdrop) {
+                settingsBackdrop.addEventListener("click", () => {
+                    closeSettingsModal();
+                });
+            }
+
+            settingsModal.addEventListener("keydown", event => {
+                if (event.key !== "Escape") {
+                    event.stopPropagation();
+                }
+            });
+        }
+
+        if (settingsThemeControl) {
+            settingsThemeControl.addEventListener("click", event => {
+                const option =
+                    event.target instanceof Element
+                        ? event.target.closest("[data-theme-option]")
+                        : null;
+
+                if (!option) {
+                    return;
+                }
+
+                const mode = option.getAttribute("data-theme-option");
+                if (mode === "system" || mode === "light" || mode === "dark") {
+                    playAudioEffect("playClick");
+                    applyThemePreference(mode, { persist: true });
+                }
+            });
+        }
+
+        if (settingsReducedMotionToggle) {
+            settingsReducedMotionToggle.addEventListener("change", () => {
+                playAudioEffect("playClick");
+                applyReducedMotion(settingsReducedMotionToggle.checked, {
+                    persist: true
+                });
+            });
+        }
+
+        if (settingsSoundToggle) {
+            settingsSoundToggle.addEventListener("change", () => {
+                const audio = window.MiniArcadeAudio;
+
+                if (audio && typeof audio.setMuted === "function") {
+                    const nextMuted = !settingsSoundToggle.checked;
+                    audio.setMuted(nextMuted);
+                    updateMuteButton();
+                    renderSettingsModal();
+
+                    if (!nextMuted) {
+                        playAudioEffect("playClick");
+                    }
+                }
+            });
+        }
+
+        if (settingsVolumeSlider) {
+            settingsVolumeSlider.addEventListener("input", () => {
+                const audio = window.MiniArcadeAudio;
+                const percent = Number(settingsVolumeSlider.value);
+
+                if (!Number.isFinite(percent)) {
+                    return;
+                }
+
+                if (audio && typeof audio.setVolume === "function") {
+                    audio.setVolume(percent / 100);
+                }
+
+                if (settingsVolumeValue) {
+                    settingsVolumeValue.textContent = `${Math.round(percent)}%`;
+                }
+            });
+
+            settingsVolumeSlider.addEventListener("change", () => {
+                playAudioEffect("playClick");
+            });
+        }
+
+        if (settingsLanguageControl) {
+            settingsLanguageControl.addEventListener("click", event => {
+                const option =
+                    event.target instanceof Element
+                        ? event.target.closest("[data-lang-option]")
+                        : null;
+
+                if (!option) {
+                    return;
+                }
+
+                const lang = option.getAttribute("data-lang-option");
+                if (
+                    lang &&
+                    window.MiniArcadeI18n &&
+                    typeof window.MiniArcadeI18n.setLanguage === "function"
+                ) {
+                    playAudioEffect("playClick");
+                    window.MiniArcadeI18n.setLanguage(lang, { persist: true });
+                }
+            });
+        }
+
+        if (exportBackupButton) {
+            exportBackupButton.addEventListener("click", handleExportBackup);
+        }
+
+        if (importBackupButton && importBackupInput) {
+            importBackupButton.addEventListener("click", () => {
+                playAudioEffect("playClick");
+                importBackupInput.value = "";
+                importBackupInput.click();
+            });
+
+            importBackupInput.addEventListener("change", handleImportBackupFile);
+        }
+
+        if (openStatsFromSettingsButton) {
+            openStatsFromSettingsButton.addEventListener("click", event => {
+                const byKeyboard = event.detail === 0;
+                closeSettingsModal({ silent: true, skipRestoreFocus: true });
+                openStatsModal({ byKeyboard });
+            });
+        }
+
         /* 遊戲進行中避免手機長按或拖曳誤觸文字選取與系統選單 */
 
         function isEditableElement(target) {
@@ -3777,7 +4374,7 @@
             autoPauseCurrentGame();
         });
 
-        /* 說明或統計視窗開啟時攔截遊戲鍵盤輸入 */
+        /* 說明、設定或統計視窗開啟時攔截遊戲鍵盤輸入 */
 
         function isTetrisKeyBindingListening() {
             return Boolean(
@@ -3840,6 +4437,24 @@
                     return;
                 }
 
+                if (isSettingsModalOpen()) {
+                    if (event.key === "Escape") {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        closeSettingsModal();
+                        return;
+                    }
+
+                    if (
+                        !(event.target instanceof Node) ||
+                        !settingsModal.contains(event.target)
+                    ) {
+                        event.stopPropagation();
+                    }
+
+                    return;
+                }
+
                 if (isStatsModalOpen()) {
                     if (event.key === "Escape") {
                         event.preventDefault();
@@ -3881,6 +4496,7 @@
                     !event.repeat &&
                     gameModal.classList.contains("is-open") &&
                     !isInstructionsOpen() &&
+                    !isSettingsModalOpen() &&
                     !isStatsModalOpen() &&
                     !isTetrisKeyBindingListening() &&
                     !isEditableElement(event.target)
@@ -3926,6 +4542,12 @@
                     return;
                 }
 
+                if (isSettingsModalOpen()) {
+                    event.preventDefault();
+                    closeSettingsModal();
+                    return;
+                }
+
                 if (isStatsModalOpen()) {
                     event.preventDefault();
                     closeStatsModal();
@@ -3944,7 +4566,11 @@
                 return;
             }
 
-            if (!isGameOpen || isStatsModalOpen()) {
+            if (
+                !isGameOpen ||
+                isSettingsModalOpen() ||
+                isStatsModalOpen()
+            ) {
                 return;
             }
 

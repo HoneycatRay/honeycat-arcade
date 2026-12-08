@@ -492,6 +492,13 @@ window.MiniArcadeAudio = (() => {
         return volume;
     }
 
+    function reloadFromStorage() {
+        muted = loadInitialMuted();
+        volume = loadInitialVolume();
+        syncMasterGain();
+        return { muted, volume };
+    }
+
     attachUnlockListeners();
 
     return {
@@ -505,6 +512,7 @@ window.MiniArcadeAudio = (() => {
         toggleMute,
         getVolume,
         setVolume,
+        reloadFromStorage,
         isSupported
     };
 })();
