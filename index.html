@@ -83,6 +83,39 @@
 
         <div class="header-actions">
 
+            <!-- 成就勳章 -->
+            <button
+                id="achievementsButton"
+                class="icon-button"
+                type="button"
+                title="成就勳章"
+                aria-label="成就勳章"
+                data-i18n-title="header.achievements"
+                data-i18n-aria-label="header.achievements"
+                aria-haspopup="dialog"
+                aria-controls="achievementsModal"
+            >
+                <svg
+                    class="achievements-button-icon"
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                >
+                    <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+                    <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+                    <path d="M4 22h16" />
+                    <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
+                    <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+                    <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+                </svg>
+            </button>
+
             <!-- 歷史統計 -->
             <button
                 id="statsButton"
@@ -240,6 +273,46 @@
                 </div>
             </div>
 
+        </section>
+
+        <!-- Daily Challenge -->
+        <section
+            id="dailyChallengeSection"
+            class="daily-challenge-section"
+            aria-labelledby="dailyChallengeHeading"
+            hidden
+        >
+            <div id="dailyChallengeCard" class="daily-challenge-card">
+                <div class="daily-challenge-main">
+                    <div class="daily-challenge-eyebrow-row">
+                        <span class="daily-challenge-eyebrow" data-i18n="daily.eyebrow">DAILY CHALLENGE</span>
+                        <span id="dailyChallengeDate" class="daily-challenge-date"></span>
+                        <span id="dailyChallengeStatus" class="daily-challenge-status"></span>
+                    </div>
+
+                    <div class="daily-challenge-title-row">
+                        <span id="dailyChallengeIcon" class="daily-challenge-icon" aria-hidden="true"></span>
+                        <div>
+                            <h2 id="dailyChallengeHeading" class="daily-challenge-title"></h2>
+                            <p id="dailyChallengeTarget" class="daily-challenge-target"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="daily-challenge-side">
+                    <div class="daily-challenge-streaks">
+                        <span id="dailyChallengeStreak" class="daily-challenge-streak"></span>
+                        <span id="dailyChallengeBestStreak" class="daily-challenge-best-streak"></span>
+                    </div>
+                    <button
+                        id="dailyChallengePlayButton"
+                        class="primary-button daily-challenge-play-button"
+                        type="button"
+                    >
+                        挑戰今日目標
+                    </button>
+                </div>
+            </div>
         </section>
 
 
@@ -1022,6 +1095,85 @@
     </div>
 
 
+    <!-- =========================
+         Achievements Modal
+         ========================= -->
+    <div
+        id="achievementsModal"
+        class="modal hidden"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="achievementsModalTitle"
+    >
+
+        <div class="modal-backdrop"></div>
+
+        <div class="achievements-window">
+
+            <div class="achievements-header">
+
+                <h2 id="achievementsModalTitle" data-i18n="achievements.title">成就勳章</h2>
+
+                <button
+                    id="closeAchievementsButton"
+                    class="icon-button"
+                    type="button"
+                    aria-label="關閉成就勳章"
+                    title="關閉成就勳章"
+                    data-i18n-aria-label="achievements.close"
+                    data-i18n-title="achievements.close"
+                >
+                    ×
+                </button>
+
+            </div>
+
+            <div class="achievements-body">
+                <div class="achievements-progress-header">
+                    <p id="achievementsSummaryText" class="achievements-summary-text"></p>
+                    <div
+                        class="achievements-progress-track"
+                        role="progressbar"
+                        id="achievementsProgressBar"
+                        aria-valuemin="0"
+                        aria-valuemax="10"
+                        aria-valuenow="0"
+                    >
+                        <div
+                            id="achievementsProgressFill"
+                            class="achievements-progress-fill"
+                            style="width: 0%;"
+                        ></div>
+                    </div>
+                </div>
+
+                <div
+                    id="achievementsList"
+                    class="achievements-list"
+                    role="list"
+                ></div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Achievement Unlock Toast -->
+    <div
+        id="achievementToast"
+        class="achievement-toast"
+        role="status"
+        aria-live="polite"
+        hidden
+    >
+        <span id="achievementToastIcon" class="achievement-toast-icon" aria-hidden="true"></span>
+        <div class="achievement-toast-content">
+            <span id="achievementToastLabel" class="achievement-toast-label"></span>
+            <strong id="achievementToastTitle" class="achievement-toast-title"></strong>
+        </div>
+    </div>
+
+
     <footer id="siteFooter" class="site-footer"></footer>
 
 
@@ -1038,6 +1190,8 @@
     <script src="js/games/flappy-sky.js"></script>
     <script src="js/games/drive-ahead.js"></script>
     <script src="js/games/honey-cat-volleyball.js"></script>
+    <script src="js/daily-challenge.js"></script>
+    <script src="js/achievements.js"></script>
     <script src="js/app.js"></script>
     <script src="js/footer.js"></script>
 
