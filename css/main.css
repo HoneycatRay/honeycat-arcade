@@ -2547,7 +2547,7 @@ body.modal-open [contenteditable="true"],
 
     margin: 0;
 
-    color: var(--text-secondary);
+    color: var(--text-primary);
 
     font-size: 13px;
 
@@ -2600,6 +2600,8 @@ body.modal-open [contenteditable="true"],
     );
 
     border-color: var(--danger);
+
+    color: var(--danger-hover);
 
     transform: translateY(-1px);
 }
