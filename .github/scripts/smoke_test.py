@@ -166,6 +166,63 @@ def check_readme_links() -> list[str]:
     return errors
 
 
+def check_manifest_and_sw_assets() -> list[str]:
+    """Verify game assets declared in js/games-manifest.js and sw.js PRECACHE_ASSETS exist."""
+    errors: list[str] = []
+
+    manifest_path = REPO_ROOT / "js" / "games-manifest.js"
+    if manifest_path.is_file():
+        manifest_text = manifest_path.read_text(encoding="utf-8")
+        asset_refs = re.findall(r'"((?:css|js)/games/[^"]+)"', manifest_text)
+        for raw_ref in asset_refs:
+            resolved = _resolve_local_path(REPO_ROOT, raw_ref)
+            if resolved is None:
+                continue
+            if not _is_within_repo(resolved):
+                errors.append(
+                    f"js/games-manifest.js asset points outside repository: {raw_ref}"
+                )
+            elif not resolved.is_file():
+                errors.append(
+                    f"js/games-manifest.js asset does not exist: {raw_ref}"
+                )
+        if not asset_refs:
+            errors.append("No game assets declared in js/games-manifest.js")
+        print(
+            f"[static] games-manifest.js asset check: {len(asset_refs)} game asset(s) checked"
+        )
+
+    sw_path = REPO_ROOT / "sw.js"
+    if sw_path.is_file():
+        sw_text = sw_path.read_text(encoding="utf-8")
+        precache_match = re.search(
+            r"PRECACHE_ASSETS\s*=\s*\[([\s\S]*?)\];", sw_text
+        )
+        if precache_match:
+            sw_refs = re.findall(r'"([^"]+)"', precache_match.group(1))
+            checked_sw = 0
+            for raw_ref in sw_refs:
+                if raw_ref in {"./", "/"}:
+                    continue
+                resolved = _resolve_local_path(REPO_ROOT, raw_ref)
+                if resolved is None:
+                    continue
+                checked_sw += 1
+                if not _is_within_repo(resolved):
+                    errors.append(
+                        f"sw.js precache asset points outside repository: {raw_ref}"
+                    )
+                elif not resolved.is_file():
+                    errors.append(
+                        f"sw.js precache asset does not exist: {raw_ref}"
+                    )
+            print(
+                f"[static] sw.js precache check: {checked_sw} local asset(s) checked"
+            )
+
+    return errors
+
+
 def _wait_for_server(url: str, proc: subprocess.Popen[bytes], timeout: float = 10.0) -> None:
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
@@ -238,35 +295,63 @@ def run_browser_smoke_test(port: int) -> list[str]:
 
                 page.goto(f"{base_url}/index.html", wait_until="load")
 
-                registered_games = page.evaluate(
+                catalog_info = page.evaluate(
                     """() => {
-                        const registry = window.MiniArcadeGames || {};
-                        return Object.entries(registry).map(([key, game]) => ({
-                            key,
-                            id: game && game.id ? String(game.id) : "",
-                            name: game && game.name ? String(game.name) : ""
-                        }));
+                        const hasManifest = Boolean(
+                            window.MiniArcadeManifest &&
+                            typeof window.MiniArcadeManifest.getAll === "function"
+                        );
+                        const list = hasManifest
+                            ? window.MiniArcadeManifest.getAll()
+                            : Object.values(window.MiniArcadeGames || {});
+                        const eagerGameScripts = document.querySelectorAll('script[src^="js/games/"]').length;
+                        const eagerGameStyles = document.querySelectorAll('link[href^="css/games/"]').length;
+                        return {
+                            hasManifest,
+                            eagerGameScripts,
+                            eagerGameStyles,
+                            games: list.map(game => ({
+                                id: game && game.id ? String(game.id) : "",
+                                name: game && game.name ? String(game.name) : "",
+                                scripts: Array.isArray(game && game.scripts) ? game.scripts : [],
+                                styles: Array.isArray(game && game.styles) ? game.styles : []
+                            }))
+                        };
                     }"""
                 )
 
+                registered_games = catalog_info["games"]
+
                 if not registered_games:
-                    errors.append("window.MiniArcadeGames is empty")
+                    errors.append("No games found in MiniArcadeManifest / MiniArcadeGames")
                     return errors
 
+                if catalog_info["hasManifest"]:
+                    if catalog_info["eagerGameScripts"] > 0 or catalog_info["eagerGameStyles"] > 0:
+                        errors.append(
+                            "Expected lazy loading on initial page load, but found "
+                            f"{catalog_info['eagerGameScripts']} eager game script(s) and "
+                            f"{catalog_info['eagerGameStyles']} eager game stylesheet(s)"
+                        )
+                    else:
+                        print(
+                            "[browser] Verified lazy loading: 0 eager game scripts/styles on initial load"
+                        )
+
                 print(
-                    f"[browser] Found {len(registered_games)} registered game(s): "
-                    + ", ".join(g["id"] or g["key"] for g in registered_games)
+                    f"[browser] Found {len(registered_games)} catalog game(s): "
+                    + ", ".join(g["id"] for g in registered_games)
                 )
 
                 card_count = page.locator("#gameGrid .game-card").count()
                 if card_count != len(registered_games):
                     errors.append(
                         f"Rendered game card count ({card_count}) does not match "
-                        f"registered games ({len(registered_games)})"
+                        f"catalog games ({len(registered_games)})"
                     )
 
                 for game in registered_games:
-                    game_label = game["id"] or game["key"]
+                    game_label = game["id"]
                     game_name = game["name"]
                     if not game_name:
                         errors.append(f"Game '{game_label}' is missing a name")
@@ -282,9 +367,22 @@ def run_browser_smoke_test(port: int) -> list[str]:
                         )
                         continue
 
-                    # Launch game
+                    # Launch game (triggers lazy load on first open)
                     card.first.click()
                     page.wait_for_selector("#gameModal.is-open", state="visible", timeout=5000)
+
+                    # Wait for lazy-loaded game module to finish mounting
+                    page.wait_for_function(
+                        """(gameId) => {
+                            const container = document.getElementById("gameContainer");
+                            if (!container || container.childElementCount === 0) return false;
+                            if (container.querySelector(".game-loading-state, .game-load-error")) return false;
+                            const registry = window.MiniArcadeGames || {};
+                            return Object.values(registry).some(g => g && g.id === gameId && typeof g.launch === "function");
+                        }""",
+                        arg=game_label,
+                        timeout=5000,
+                    )
 
                     modal_title = page.locator("#gameTitle").inner_text().strip()
                     if modal_title != game_name:
@@ -318,6 +416,20 @@ def run_browser_smoke_test(port: int) -> list[str]:
                             f"Game '{game_label}' rendered an empty #gameContainer after restart"
                         )
 
+                    # Verify no duplicate asset injection on restart
+                    for script_path in game["scripts"]:
+                        script_hits = page.locator(f'script[src="{script_path}"]').count()
+                        if script_hits != 1:
+                            errors.append(
+                                f"Expected 1 script tag for '{script_path}', found {script_hits}"
+                            )
+                    for style_path in game["styles"]:
+                        style_hits = page.locator(f'link[rel="stylesheet"][href="{style_path}"]').count()
+                        if style_hits != 1:
+                            errors.append(
+                                f"Expected 1 stylesheet link for '{style_path}', found {style_hits}"
+                            )
+
                     # Close game
                     page.locator("#closeGameButton").click()
                     page.wait_for_selector("#gameModal.hidden", state="attached", timeout=5000)
@@ -331,7 +443,7 @@ def run_browser_smoke_test(port: int) -> list[str]:
                         )
 
                     print(
-                        f"[browser] Verified lifecycle (launch -> pause -> restart -> close): {game_label}"
+                        f"[browser] Verified lazy-load lifecycle (launch -> pause -> restart -> close): {game_label}"
                     )
             finally:
                 browser.close()
@@ -378,6 +490,7 @@ def main() -> int:
 
     errors: list[str] = []
     errors.extend(check_index_assets())
+    errors.extend(check_manifest_and_sw_assets())
     errors.extend(check_readme_links())
 
     if args.browser:
