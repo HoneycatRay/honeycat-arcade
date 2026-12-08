@@ -83,6 +83,34 @@
 
         <div class="header-actions">
 
+            <!-- 歷史統計 -->
+            <button
+                id="statsButton"
+                class="icon-button"
+                type="button"
+                title="歷史統計"
+                aria-label="歷史統計"
+                aria-haspopup="dialog"
+                aria-controls="statsModal"
+            >
+                <svg
+                    class="stats-button-icon"
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                >
+                    <line x1="6" y1="20" x2="6" y2="14" />
+                    <line x1="12" y1="20" x2="12" y2="4" />
+                    <line x1="18" y1="20" x2="18" y2="10" />
+                </svg>
+            </button>
+
             <!-- 音效開關 -->
             <button
                 id="muteButton"
@@ -154,6 +182,25 @@
                 <p>
                     一個可以完全離線遊玩的個人小遊戲平台。
                 </p>
+
+                <div class="hero-actions">
+                    <button
+                        id="continueGameButton"
+                        class="primary-button"
+                        type="button"
+                        hidden
+                    >
+                        繼續遊玩
+                    </button>
+
+                    <button
+                        id="randomGameButton"
+                        class="primary-button"
+                        type="button"
+                    >
+                        隨機開玩
+                    </button>
+                </div>
             </div>
 
         </section>
@@ -249,12 +296,90 @@
 
             </div>
 
+            <div class="library-toolbar">
+
+                <div class="library-search">
+                    <svg
+                        class="library-search-icon"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                    >
+                        <circle cx="11" cy="11" r="7" />
+                        <line x1="20" y1="20" x2="16.2" y2="16.2" />
+                    </svg>
+
+                    <input
+                        id="gameSearchInput"
+                        class="library-search-input"
+                        type="search"
+                        aria-label="搜尋遊戲"
+                        placeholder="搜尋遊戲名稱、介紹或類別…"
+                        autocomplete="off"
+                        spellcheck="false"
+                        enterkeyhint="search"
+                    >
+
+                    <button
+                        id="clearGameSearchButton"
+                        class="search-clear-button"
+                        type="button"
+                        aria-label="清除搜尋"
+                        title="清除搜尋"
+                        hidden
+                    >
+                        ×
+                    </button>
+                </div>
+
+                <div
+                    id="categoryFilterBar"
+                    class="category-filter-bar"
+                    role="group"
+                    aria-label="遊戲分類篩選"
+                ></div>
+
+            </div>
+
 
             <!-- 遊戲卡片會由 JavaScript 自動產生 -->
             <div
                 id="gameGrid"
                 class="game-grid"
             ></div>
+
+            <div
+                id="libraryEmptyState"
+                class="library-empty-state"
+                aria-live="polite"
+                hidden
+            >
+                <p
+                    id="libraryEmptyTitle"
+                    class="library-empty-title"
+                >
+                    找不到符合條件的遊戲
+                </p>
+
+                <p
+                    id="libraryEmptyMessage"
+                    class="library-empty-message"
+                >
+                    試試其他關鍵字，或切換回全部遊戲分類。
+                </p>
+
+                <button
+                    id="resetLibraryFiltersButton"
+                    class="secondary-button"
+                    type="button"
+                >
+                    重置篩選
+                </button>
+            </div>
 
         </section>
 
@@ -312,6 +437,28 @@
                 </div>
 
                 <div class="game-actions">
+
+                    <button
+                        id="copyGameLinkButton"
+                        class="icon-button"
+                        type="button"
+                        title="複製連結"
+                        aria-label="複製連結"
+                    >
+                        <svg
+                            class="copy-link-icon"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                        >
+                            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                        </svg>
+                    </button>
 
                     <button
                         id="pauseButton"
@@ -410,6 +557,150 @@
             </div>
 
             <div id="instructionsContent"></div>
+
+        </div>
+
+    </div>
+
+
+    <!-- =========================
+         Stats & History Modal
+         ========================= -->
+    <div
+        id="statsModal"
+        class="modal hidden"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="statsModalTitle"
+    >
+
+        <div class="modal-backdrop"></div>
+
+        <div class="stats-window">
+
+            <div class="stats-header">
+
+                <h2 id="statsModalTitle">歷史統計</h2>
+
+                <button
+                    id="closeStatsButton"
+                    class="icon-button"
+                    type="button"
+                    aria-label="關閉歷史統計"
+                    title="關閉歷史統計"
+                >
+                    ×
+                </button>
+
+            </div>
+
+            <div class="stats-body">
+
+                <div
+                    id="statsGameTabs"
+                    class="stats-game-tabs"
+                    role="tablist"
+                    aria-label="選擇遊戲"
+                ></div>
+
+                <div
+                    id="statsSummaryGrid"
+                    class="stats-summary-grid"
+                ></div>
+
+                <section
+                    class="stats-section"
+                    aria-labelledby="statsChartTitle"
+                >
+                    <div class="stats-section-header">
+                        <h3 id="statsChartTitle" class="stats-section-title">分數趨勢</h3>
+                        <span class="stats-section-subtitle">最近 20 場（由舊到新）</span>
+                    </div>
+                    <div
+                        id="statsChartContainer"
+                        class="stats-chart-container"
+                    ></div>
+                </section>
+
+                <section
+                    class="stats-section"
+                    aria-labelledby="statsHistoryTitle"
+                >
+                    <div class="stats-section-header">
+                        <h3 id="statsHistoryTitle" class="stats-section-title">最近紀錄</h3>
+                        <span class="stats-section-subtitle">最多顯示最近 20 筆</span>
+                    </div>
+                    <div
+                        id="statsHistoryList"
+                        class="stats-history-list"
+                    ></div>
+                </section>
+
+                <section
+                    class="stats-danger-zone"
+                    aria-labelledby="statsDangerTitle"
+                >
+                    <div class="stats-danger-header">
+                        <h3 id="statsDangerTitle" class="stats-section-title">資料管理</h3>
+                        <p class="stats-danger-description">
+                            清除後的分數、歷史統計或平台偏好設定無法復原。
+                        </p>
+                    </div>
+
+                    <div class="stats-danger-actions">
+                        <button
+                            id="resetSingleGameButton"
+                            class="danger-button"
+                            type="button"
+                        >
+                            重置此遊戲紀錄
+                        </button>
+
+                        <button
+                            id="resetAllDataButton"
+                            class="danger-button danger-button--strong"
+                            type="button"
+                        >
+                            全部重置
+                        </button>
+                    </div>
+
+                    <div
+                        id="statsConfirmBox"
+                        class="stats-confirm-box"
+                        hidden
+                    >
+                        <p
+                            id="statsConfirmMessage"
+                            class="stats-confirm-message"
+                        ></p>
+                        <div class="stats-confirm-actions">
+                            <button
+                                id="confirmResetButton"
+                                class="danger-button danger-button--confirm"
+                                type="button"
+                            >
+                                確認清除
+                            </button>
+                            <button
+                                id="cancelResetButton"
+                                class="secondary-button"
+                                type="button"
+                            >
+                                取消
+                            </button>
+                        </div>
+                    </div>
+
+                    <p
+                        id="statsFeedback"
+                        class="stats-feedback"
+                        aria-live="polite"
+                        hidden
+                    ></p>
+                </section>
+
+            </div>
 
         </div>
 
