@@ -21,12 +21,29 @@
 (() => {
 
     /* =========================================
-       Game Registry
+       Game Registry (Manifest + Lazy Modules)
        ========================================= */
 
-    const games = Object.values(
-        window.MiniArcadeGames || {}
-    );
+    const gamesById = new Map();
+
+    if (
+        window.MiniArcadeManifest &&
+        typeof window.MiniArcadeManifest.getAll === "function"
+    ) {
+        window.MiniArcadeManifest.getAll().forEach(entry => {
+            if (entry && entry.id) {
+                gamesById.set(entry.id, entry);
+            }
+        });
+    }
+
+    Object.values(window.MiniArcadeGames || {}).forEach(entry => {
+        if (entry && entry.id && !gamesById.has(entry.id)) {
+            gamesById.set(entry.id, entry);
+        }
+    });
+
+    const games = Array.from(gamesById.values());
 
     /* =========================================
        DOM
@@ -1527,6 +1544,7 @@
                     <button
                         class="primary-button game-play-button"
                         type="button"
+                        data-game-id="${escapeHtml(game.id)}"
                     >
                         ${playCta}
                     </button>
@@ -1572,12 +1590,275 @@
             });
         }
 
+        const playButton = card.querySelector(".game-play-button");
+
         card.addEventListener(
             "click",
-            () => openGame(game)
+            () => openGame(game, { triggerElement: playButton })
         );
 
         return card;
+    }
+
+    /* =========================================
+       Dynamic Game Module Loader (Lazy Loading)
+       ========================================= */
+
+    const loadedStylePromises = new Map();
+    const loadedScriptPromises = new Map();
+    let activeGameLoadToken = 0;
+
+    function resolveRegisteredGameModule(gameMeta) {
+        if (!gameMeta) {
+            return null;
+        }
+
+        if (typeof gameMeta.launch === "function") {
+            return gameMeta;
+        }
+
+        const registry = window.MiniArcadeGames || {};
+
+        if (
+            gameMeta.registryKey &&
+            registry[gameMeta.registryKey] &&
+            typeof registry[gameMeta.registryKey].launch === "function"
+        ) {
+            return registry[gameMeta.registryKey];
+        }
+
+        const matched = Object.values(registry).find(
+            entry =>
+                entry &&
+                entry.id === gameMeta.id &&
+                typeof entry.launch === "function"
+        );
+
+        return matched || null;
+    }
+
+    function isStyleLoadedInDom(href) {
+        return Boolean(
+            document.head &&
+            document.head.querySelector(
+                `link[rel="stylesheet"][data-game-asset="${CSS.escape(href)}"], link[rel="stylesheet"][href="${CSS.escape(href)}"]`
+            )
+        );
+    }
+
+    function ensureStylesheetLoaded(href) {
+        if (!href) {
+            return Promise.resolve();
+        }
+
+        if (loadedStylePromises.has(href)) {
+            return loadedStylePromises.get(href);
+        }
+
+        if (isStyleLoadedInDom(href)) {
+            const resolved = Promise.resolve();
+            loadedStylePromises.set(href, resolved);
+            return resolved;
+        }
+
+        const promise = new Promise((resolve, reject) => {
+            const link = document.createElement("link");
+            link.rel = "stylesheet";
+            link.href = href;
+            link.dataset.gameAsset = href;
+
+            link.addEventListener("load", () => resolve(), { once: true });
+            link.addEventListener(
+                "error",
+                () => {
+                    link.remove();
+                    loadedStylePromises.delete(href);
+                    reject(new Error(`Failed to load stylesheet: ${href}`));
+                },
+                { once: true }
+            );
+
+            document.head.appendChild(link);
+        });
+
+        loadedStylePromises.set(href, promise);
+        return promise;
+    }
+
+    function ensureScriptLoaded(src) {
+        if (!src) {
+            return Promise.resolve();
+        }
+
+        if (loadedScriptPromises.has(src)) {
+            return loadedScriptPromises.get(src);
+        }
+
+        const existing = document.querySelector(
+            `script[data-game-asset="${CSS.escape(src)}"], script[src="${CSS.escape(src)}"]`
+        );
+
+        if (existing) {
+            const resolved = Promise.resolve();
+            loadedScriptPromises.set(src, resolved);
+            return resolved;
+        }
+
+        const promise = new Promise((resolve, reject) => {
+            const script = document.createElement("script");
+            script.src = src;
+            script.async = false;
+            script.dataset.gameAsset = src;
+
+            script.addEventListener("load", () => resolve(), { once: true });
+            script.addEventListener(
+                "error",
+                () => {
+                    script.remove();
+                    loadedScriptPromises.delete(src);
+                    reject(new Error(`Failed to load script: ${src}`));
+                },
+                { once: true }
+            );
+
+            document.body.appendChild(script);
+        });
+
+        loadedScriptPromises.set(src, promise);
+        return promise;
+    }
+
+    async function loadGameModule(gameMeta) {
+        const styles = Array.isArray(gameMeta.styles) ? gameMeta.styles : [];
+        const scripts = Array.isArray(gameMeta.scripts) ? gameMeta.scripts : [];
+
+        const existingModule = resolveRegisteredGameModule(gameMeta);
+        const styleTasks = styles.map(ensureStylesheetLoaded);
+
+        if (existingModule) {
+            await Promise.all(styleTasks);
+            return existingModule;
+        }
+
+        await Promise.all([
+            ...styleTasks,
+            ...scripts.map(ensureScriptLoaded)
+        ]);
+
+        const loadedModule = resolveRegisteredGameModule(gameMeta);
+
+        if (!loadedModule) {
+            scripts.forEach(src => {
+                loadedScriptPromises.delete(src);
+                const el = document.querySelector(
+                    `script[data-game-asset="${CSS.escape(src)}"]`
+                );
+                if (el) {
+                    el.remove();
+                }
+            });
+            throw new Error(`Game module did not register: ${gameMeta.id}`);
+        }
+
+        return loadedModule;
+    }
+
+    function setGameModalControlsState({ loading = false, error = false } = {}) {
+        if (pauseButton) {
+            pauseButton.disabled = loading || error;
+        }
+        if (instructionsButton) {
+            instructionsButton.disabled = loading || error;
+        }
+        if (restartButton) {
+            restartButton.disabled = loading;
+        }
+    }
+
+    function renderGameLoadingState(gameMeta) {
+        gameContainer.innerHTML = "";
+
+        const wrapper = document.createElement("div");
+        wrapper.className = "game-loading-state";
+        wrapper.setAttribute("role", "status");
+        wrapper.setAttribute("aria-live", "polite");
+
+        const spinner = document.createElement("div");
+        spinner.className = "game-loading-spinner";
+        spinner.setAttribute("aria-hidden", "true");
+
+        const text = document.createElement("p");
+        text.className = "game-loading-text";
+        text.textContent = t("game.loading", { name: gameMeta.name });
+
+        wrapper.appendChild(spinner);
+        wrapper.appendChild(text);
+        gameContainer.appendChild(wrapper);
+    }
+
+    function renderGameLoadErrorState(gameMeta) {
+        gameContainer.innerHTML = "";
+
+        const wrapper = document.createElement("div");
+        wrapper.className = "game-load-error";
+        wrapper.setAttribute("role", "alert");
+
+        const title = document.createElement("h3");
+        title.className = "game-load-error-title";
+        title.textContent = t("game.loadErrorTitle");
+
+        const desc = document.createElement("p");
+        desc.className = "game-load-error-desc";
+        desc.textContent = t("game.loadErrorDesc", { name: gameMeta.name });
+
+        const retryButton = document.createElement("button");
+        retryButton.type = "button";
+        retryButton.className = "primary-button game-load-retry-button";
+        retryButton.textContent = t("game.retryLoad");
+        retryButton.addEventListener("click", () => {
+            openGame(gameMeta, { skipClickSound: false });
+        });
+
+        wrapper.appendChild(title);
+        wrapper.appendChild(desc);
+        wrapper.appendChild(retryButton);
+        gameContainer.appendChild(wrapper);
+    }
+
+    function mountLoadedGame(gameMeta, gameModule) {
+        const resolvedGame = Object.assign({}, gameMeta, gameModule);
+        currentGame = resolvedGame;
+
+        setGameModalControlsState({ loading: false, error: false });
+        gameContainer.innerHTML = "";
+
+        currentGameInstance =
+            gameModule.launch(
+                gameContainer,
+                {
+                    updateScore,
+                    recordScore,
+                    markGameInProgress,
+                    reportInvalidAction,
+                    reportValidAction,
+                    audio: window.MiniArcadeAudio,
+                    utils: window.MiniArcadeUtils,
+                    gamepad: window.MiniArcadeGamepad
+                }
+            );
+
+        MiniArcadeStorage.recordGamePlayed(resolvedGame.id);
+
+        if (
+            window.MiniArcadeAchievements &&
+            typeof window.MiniArcadeAchievements.evaluate === "function"
+        ) {
+            window.MiniArcadeAchievements.evaluate({ gameId: resolvedGame.id });
+        }
+
+        renderHeroActions();
+        renderGameLibrary();
+        syncUrlForGame(resolvedGame);
     }
 
     /* =========================================
@@ -1586,7 +1867,7 @@
 
     function openGame(game, options = {}) {
 
-        if (!game || typeof game.launch !== "function") {
+        if (!game || !game.id) {
             console.error(
                 "Honeycat Arcade：無法啟動遊戲。",
                 game
@@ -1603,6 +1884,11 @@
             playAudioEffect("playClick");
         }
 
+        const wasGameModalOpen = gameModal.classList.contains("is-open");
+        if (!wasGameModalOpen) {
+            captureModalTrigger(gameModal, options.triggerElement || null);
+        }
+
         /*
          * 重要：
          * 如果目前已經有遊戲，
@@ -1612,6 +1898,7 @@
          * 可能留下多個 timer / keyboard listener
          * 的問題。
          */
+        const loadToken = ++activeGameLoadToken;
         destroyCurrentGame();
 
         currentGame = game;
@@ -1632,40 +1919,48 @@
         gameModal.classList.add("is-open");
 
         syncModalOpenBodyClass();
-
-        if (document.activeElement instanceof HTMLElement) {
-            document.activeElement.blur();
-        }
+        focusModalContainer(gameModal);
 
         window.getSelection?.()?.removeAllRanges();
 
-        currentGameInstance =
-            game.launch(
-                gameContainer,
-                {
-                    updateScore,
-                    recordScore,
-                    markGameInProgress,
-                    reportInvalidAction,
-                    reportValidAction,
-                    audio: window.MiniArcadeAudio,
-                    utils: window.MiniArcadeUtils,
-                    gamepad: window.MiniArcadeGamepad
-                }
-            );
+        const preloadedModule = resolveRegisteredGameModule(game);
+        const requiredStyles = Array.isArray(game.styles) ? game.styles : [];
+        const allStylesReady = requiredStyles.every(isStyleLoadedInDom);
 
-        MiniArcadeStorage.recordGamePlayed(game.id);
-
-        if (
-            window.MiniArcadeAchievements &&
-            typeof window.MiniArcadeAchievements.evaluate === "function"
-        ) {
-            window.MiniArcadeAchievements.evaluate({ gameId: game.id });
+        if (preloadedModule && allStylesReady) {
+            mountLoadedGame(game, preloadedModule);
+            return;
         }
 
-        renderHeroActions();
-        renderGameLibrary();
-        syncUrlForGame(game);
+        setGameModalControlsState({ loading: true, error: false });
+        renderGameLoadingState(game);
+
+        loadGameModule(game)
+            .then(loadedModule => {
+                if (
+                    loadToken !== activeGameLoadToken ||
+                    !gameModal.classList.contains("is-open")
+                ) {
+                    return;
+                }
+
+                mountLoadedGame(game, loadedModule);
+            })
+            .catch(error => {
+                if (
+                    loadToken !== activeGameLoadToken ||
+                    !gameModal.classList.contains("is-open")
+                ) {
+                    return;
+                }
+
+                console.warn(
+                    `Honeycat Arcade：載入遊戲模組失敗（${game.id}）。`,
+                    error
+                );
+                setGameModalControlsState({ loading: false, error: true });
+                renderGameLoadErrorState(game);
+            });
     }
 
     /* =========================================
@@ -1694,6 +1989,7 @@
     function closeGame(options = {}) {
 
         const fromUrl = Boolean(options && options.fromUrl);
+        const closedGameId = currentGame ? currentGame.id : null;
 
         if (
             !fromUrl &&
@@ -1702,13 +1998,16 @@
             playAudioEffect("playClick");
         }
 
+        activeGameLoadToken++;
         destroyCurrentGame();
+        setGameModalControlsState({ loading: false, error: false });
         resetGameStatus();
         resetNewBestCelebration();
 
         if (isInstructionsOpen()) {
             instructionsModal.classList.add("hidden");
             instructionsModal.classList.remove("is-open");
+            modalTriggerMap.delete(instructionsModal);
         }
 
         currentGame = null;
@@ -1725,6 +2024,14 @@
 
         clearGameFromUrl();
         renderHeroActions();
+
+        const fallbackCardButton =
+            closedGameId && gameGrid
+                ? gameGrid.querySelector(
+                      `.game-play-button[data-game-id="${CSS.escape(closedGameId)}"]`
+                  )
+                : null;
+        restoreModalFocus(gameModal, fallbackCardButton);
 
         /*
          * 如果遊戲視窗正在全螢幕，
@@ -2412,6 +2719,202 @@
         document.body.classList.toggle("modal-open", hasOpenModal);
     }
 
+    /* =========================================
+       Modal Accessibility & Focus Trap
+       ========================================= */
+
+    const modalTriggerMap = new WeakMap();
+    const FOCUSABLE_SELECTOR = [
+        "a[href]",
+        "button:not([disabled])",
+        'input:not([disabled]):not([type="hidden"])',
+        "select:not([disabled])",
+        "textarea:not([disabled])",
+        '[tabindex]:not([tabindex="-1"])'
+    ].join(", ");
+
+    function getTopmostOpenModal() {
+        if (isInstructionsOpen()) {
+            return instructionsModal;
+        }
+        if (isAchievementsModalOpen()) {
+            return achievementsModal;
+        }
+        if (isSettingsModalOpen()) {
+            return settingsModal;
+        }
+        if (isStatsModalOpen()) {
+            return statsModal;
+        }
+        if (gameModal && gameModal.classList.contains("is-open")) {
+            return gameModal;
+        }
+        return null;
+    }
+
+    function getModalWindowElement(modal) {
+        if (!modal) {
+            return null;
+        }
+
+        return modal.querySelector(
+            ".instructions-window, .achievements-window, .settings-window, .stats-window, .game-window"
+        );
+    }
+
+    function isElementFocusableVisible(element) {
+        if (!(element instanceof HTMLElement)) {
+            return false;
+        }
+
+        if (
+            element.hidden ||
+            element.hasAttribute("disabled") ||
+            element.closest("[hidden]")
+        ) {
+            return false;
+        }
+
+        const style = window.getComputedStyle(element);
+        if (style.display === "none" || style.visibility === "hidden") {
+            return false;
+        }
+
+        return (
+            element.offsetWidth > 0 ||
+            element.offsetHeight > 0 ||
+            element.getClientRects().length > 0
+        );
+    }
+
+    function getFocusableElements(container) {
+        if (!container) {
+            return [];
+        }
+
+        return Array.from(
+            container.querySelectorAll(FOCUSABLE_SELECTOR)
+        ).filter(isElementFocusableVisible);
+    }
+
+    function captureModalTrigger(modal, fallbackTrigger = null) {
+        if (!modal) {
+            return;
+        }
+
+        const active = document.activeElement;
+        const candidate =
+            active instanceof HTMLElement &&
+            active !== document.body &&
+            active !== document.documentElement &&
+            !modal.contains(active)
+                ? active
+                : fallbackTrigger instanceof HTMLElement &&
+                    !modal.contains(fallbackTrigger)
+                  ? fallbackTrigger
+                  : null;
+
+        if (candidate) {
+            modalTriggerMap.set(modal, candidate);
+        }
+    }
+
+    function focusModalContainer(modal, preferredElement = null) {
+        if (!modal) {
+            return;
+        }
+
+        if (
+            preferredElement instanceof HTMLElement &&
+            modal.contains(preferredElement) &&
+            isElementFocusableVisible(preferredElement)
+        ) {
+            preferredElement.focus({ preventScroll: true });
+            return;
+        }
+
+        const modalWindow = getModalWindowElement(modal);
+        if (modalWindow instanceof HTMLElement) {
+            modalWindow.focus({ preventScroll: true });
+        }
+    }
+
+    function restoreModalFocus(modal, fallbackElement = null) {
+        if (!modal) {
+            return;
+        }
+
+        const savedTrigger = modalTriggerMap.get(modal);
+        modalTriggerMap.delete(modal);
+
+        const target =
+            savedTrigger instanceof HTMLElement &&
+            savedTrigger.isConnected &&
+            isElementFocusableVisible(savedTrigger)
+                ? savedTrigger
+                : fallbackElement instanceof HTMLElement &&
+                    fallbackElement.isConnected &&
+                    isElementFocusableVisible(fallbackElement)
+                  ? fallbackElement
+                  : null;
+
+        if (target) {
+            target.focus({ preventScroll: true });
+            return;
+        }
+
+        const nextTopModal = getTopmostOpenModal();
+        if (nextTopModal) {
+            focusModalContainer(nextTopModal);
+        }
+    }
+
+    function handleModalFocusTrapKey(event) {
+        if (event.key !== "Tab") {
+            return false;
+        }
+
+        const topModal = getTopmostOpenModal();
+        if (!topModal) {
+            return false;
+        }
+
+        const focusables = getFocusableElements(topModal);
+        const modalWindow = getModalWindowElement(topModal);
+
+        if (focusables.length === 0) {
+            event.preventDefault();
+            if (modalWindow instanceof HTMLElement) {
+                modalWindow.focus({ preventScroll: true });
+            }
+            return true;
+        }
+
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement;
+
+        if (!topModal.contains(active)) {
+            event.preventDefault();
+            (event.shiftKey ? last : first).focus({ preventScroll: true });
+            return true;
+        }
+
+        if (event.shiftKey) {
+            if (active === first || active === modalWindow) {
+                event.preventDefault();
+                last.focus({ preventScroll: true });
+                return true;
+            }
+        } else if (active === last) {
+            event.preventDefault();
+            first.focus({ preventScroll: true });
+            return true;
+        }
+
+        return false;
+    }
+
     function togglePause() {
 
         if (
@@ -2481,13 +2984,14 @@
 
     function showInstructions() {
 
-        if (!currentGame) {
+        if (!currentGame || typeof currentGame.instructions !== "string") {
             return;
         }
 
         const wasAlreadyOpen = isInstructionsOpen();
 
         if (!wasAlreadyOpen) {
+            captureModalTrigger(instructionsModal, instructionsButton);
             playAudioEffect("playClick");
         }
 
@@ -2502,9 +3006,7 @@
         );
         syncModalOpenBodyClass();
 
-        if (document.activeElement instanceof HTMLElement) {
-            document.activeElement.blur();
-        }
+        focusModalContainer(instructionsModal, closeInstructionsButton);
 
         if (
             !wasAlreadyOpen &&
@@ -2532,9 +3034,7 @@
         );
         syncModalOpenBodyClass();
 
-        if (document.activeElement instanceof HTMLElement) {
-            document.activeElement.blur();
-        }
+        restoreModalFocus(instructionsModal, instructionsButton);
 
         const shouldResume = pausedByInstructions;
         pausedByInstructions = false;
@@ -3327,6 +3827,7 @@
             return;
         }
 
+        captureModalTrigger(statsModal, options.triggerElement || statsButton);
         playAudioEffect("playClick");
         closeSortMenu();
 
@@ -3356,12 +3857,10 @@
         }
 
         statsOpenedByKeyboard = Boolean(options.byKeyboard);
-
-        if (statsOpenedByKeyboard && closeStatsButton) {
-            closeStatsButton.focus();
-        } else if (document.activeElement instanceof HTMLElement) {
-            document.activeElement.blur();
-        }
+        focusModalContainer(
+            statsModal,
+            statsOpenedByKeyboard ? closeStatsButton : null
+        );
     }
 
     function closeStatsModal() {
@@ -3376,12 +3875,7 @@
         statsModal.classList.remove("is-open");
         syncModalOpenBodyClass();
 
-        if (statsOpenedByKeyboard && statsButton) {
-            statsButton.focus();
-        } else if (document.activeElement instanceof HTMLElement) {
-            document.activeElement.blur();
-        }
-
+        restoreModalFocus(statsModal, statsButton);
         statsOpenedByKeyboard = false;
     }
 
@@ -3569,6 +4063,10 @@
             return;
         }
 
+        captureModalTrigger(
+            achievementsModal,
+            options.triggerElement || achievementsButton
+        );
         playAudioEffect("playClick");
         closeSortMenu();
         renderAchievementsModal();
@@ -3583,12 +4081,10 @@
         }
 
         achievementsOpenedByKeyboard = Boolean(options.byKeyboard);
-
-        if (achievementsOpenedByKeyboard && closeAchievementsButton) {
-            closeAchievementsButton.focus();
-        } else if (document.activeElement instanceof HTMLElement) {
-            document.activeElement.blur();
-        }
+        focusModalContainer(
+            achievementsModal,
+            achievementsOpenedByKeyboard ? closeAchievementsButton : null
+        );
     }
 
     function closeAchievementsModal() {
@@ -3602,12 +4098,7 @@
         achievementsModal.classList.remove("is-open");
         syncModalOpenBodyClass();
 
-        if (achievementsOpenedByKeyboard && achievementsButton) {
-            achievementsButton.focus();
-        } else if (document.activeElement instanceof HTMLElement) {
-            document.activeElement.blur();
-        }
-
+        restoreModalFocus(achievementsModal, achievementsButton);
         achievementsOpenedByKeyboard = false;
     }
 
@@ -3705,6 +4196,7 @@
             return;
         }
 
+        captureModalTrigger(settingsModal, options.triggerElement || settingsButton);
         playAudioEffect("playClick");
         closeSortMenu();
         setSettingsBackupFeedback("");
@@ -3720,12 +4212,10 @@
         }
 
         settingsOpenedByKeyboard = Boolean(options.byKeyboard);
-
-        if (settingsOpenedByKeyboard && closeSettingsButton) {
-            closeSettingsButton.focus();
-        } else if (document.activeElement instanceof HTMLElement) {
-            document.activeElement.blur();
-        }
+        focusModalContainer(
+            settingsModal,
+            settingsOpenedByKeyboard ? closeSettingsButton : null
+        );
     }
 
     function closeSettingsModal(options = {}) {
@@ -3742,11 +4232,9 @@
         syncModalOpenBodyClass();
 
         if (!options.skipRestoreFocus) {
-            if (settingsOpenedByKeyboard && settingsButton) {
-                settingsButton.focus();
-            } else if (document.activeElement instanceof HTMLElement) {
-                document.activeElement.blur();
-            }
+            restoreModalFocus(settingsModal, settingsButton);
+        } else {
+            modalTriggerMap.delete(settingsModal);
         }
 
         settingsOpenedByKeyboard = false;
@@ -4857,6 +5345,10 @@
         window.addEventListener(
             "keydown",
             event => {
+                if (event.key === "Tab" && handleModalFocusTrapKey(event)) {
+                    return;
+                }
+
                 if (isInstructionsOpen()) {
                     if (event.key === "Escape") {
                         event.preventDefault();

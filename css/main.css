@@ -130,6 +130,114 @@ button {
     -webkit-tap-highlight-color: transparent;
 }
 
+:is(a, button, input, select, textarea, [tabindex]:not([tabindex="-1"])):focus-visible {
+
+    outline: 2px solid var(--accent);
+
+    outline-offset: 2px;
+}
+
+.game-window:focus,
+.instructions-window:focus,
+.stats-window:focus,
+.settings-window:focus,
+.achievements-window:focus {
+
+    outline: none;
+}
+
+.game-loading-state,
+.game-load-error {
+
+    display: flex;
+
+    flex-direction: column;
+
+    align-items: center;
+
+    justify-content: center;
+
+    text-align: center;
+
+    gap: 12px;
+
+    padding: 36px 24px;
+
+    min-height: 220px;
+
+    max-width: 420px;
+
+    margin: auto;
+}
+
+.game-loading-spinner {
+
+    width: 32px;
+
+    height: 32px;
+
+    border-radius: 50%;
+
+    border: 3px solid color-mix(in srgb, var(--text-primary) 16%, transparent);
+
+    border-top-color: var(--accent);
+
+    animation: game-loading-spin 720ms linear infinite;
+}
+
+.game-loading-text {
+
+    margin: 0;
+
+    font-size: 14px;
+
+    font-weight: 500;
+
+    color: var(--text-secondary);
+}
+
+.game-load-error-title {
+
+    margin: 0;
+
+    font-size: 17px;
+
+    font-weight: 600;
+
+    color: var(--text-primary);
+}
+
+.game-load-error-desc {
+
+    margin: 0;
+
+    font-size: 14px;
+
+    line-height: 1.5;
+
+    color: var(--text-secondary);
+}
+
+@keyframes game-loading-spin {
+
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .game-loading-spinner {
+        animation: none;
+        border-color: var(--accent);
+    }
+}
+
+[data-reduced-motion="true"] .game-loading-spinner {
+
+    border-color: var(--accent);
+}
+
 .icon-button {
 
     width: 42px;

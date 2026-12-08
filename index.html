@@ -35,13 +35,6 @@
     <link rel="stylesheet" href="css/main.css">
     <link rel="stylesheet" href="css/virtual-joystick.css">
     <link rel="stylesheet" href="css/controls.css">
-    <link rel="stylesheet" href="css/games/snake.css">
-    <link rel="stylesheet" href="css/games/2048.css">
-    <link rel="stylesheet" href="css/games/minesweeper.css">
-    <link rel="stylesheet" href="css/games/tetris.css">
-    <link rel="stylesheet" href="css/games/flappy-sky.css">
-    <link rel="stylesheet" href="css/games/drive-ahead.css">
-    <link rel="stylesheet" href="css/games/honey-cat-volleyball.css">
 </head>
 
 <body>
@@ -514,11 +507,14 @@
     <div
         id="gameModal"
         class="modal hidden"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="gameTitle"
     >
 
         <div class="modal-backdrop"></div>
 
-        <div class="game-window">
+        <div class="game-window" tabindex="-1">
 
             <div
                 id="newBestCelebration"
@@ -678,15 +674,18 @@
     <div
         id="instructionsModal"
         class="modal hidden"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="instructionsModalTitle"
     >
 
         <div class="modal-backdrop"></div>
 
-        <div class="instructions-window">
+        <div class="instructions-window" tabindex="-1">
 
             <div class="instructions-header">
 
-                <h2 data-i18n="instructions.title">遊戲說明</h2>
+                <h2 id="instructionsModalTitle" data-i18n="instructions.title">遊戲說明</h2>
 
                 <button
                     id="closeInstructionsButton"
@@ -722,7 +721,7 @@
 
         <div class="modal-backdrop"></div>
 
-        <div class="stats-window">
+        <div class="stats-window" tabindex="-1">
 
             <div class="stats-header">
 
@@ -873,7 +872,7 @@
 
         <div class="modal-backdrop"></div>
 
-        <div class="settings-window">
+        <div class="settings-window" tabindex="-1">
 
             <div class="settings-header">
 
@@ -1108,7 +1107,7 @@
 
         <div class="modal-backdrop"></div>
 
-        <div class="achievements-window">
+        <div class="achievements-window" tabindex="-1">
 
             <div class="achievements-header">
 
@@ -1183,13 +1182,7 @@
     <script src="js/virtual-joystick.js"></script>
     <script src="js/gamepad.js"></script>
     <script src="js/utils/canvas-input.js"></script>
-    <script src="js/games/snake.js"></script>
-    <script src="js/games/2048.js"></script>
-    <script src="js/games/minesweeper.js"></script>
-    <script src="js/games/tetris.js"></script>
-    <script src="js/games/flappy-sky.js"></script>
-    <script src="js/games/drive-ahead.js"></script>
-    <script src="js/games/honey-cat-volleyball.js"></script>
+    <script src="js/games-manifest.js"></script>
     <script src="js/daily-challenge.js"></script>
     <script src="js/achievements.js"></script>
     <script src="js/app.js"></script>

@@ -89,6 +89,10 @@ window.MiniArcadeI18n = (() => {
             "game.status.copySuccess": "已複製遊戲連結",
             "game.status.copyFailed": "複製失敗，請從網址列手動複製連結",
             "game.status.invalidAction": "操作不太順利嗎？點擊「遊戲說明」查看操作方式。",
+            "game.loading": "正在載入「{name}」…",
+            "game.loadErrorTitle": "無法載入遊戲模組",
+            "game.loadErrorDesc": "載入「{name}」時發生錯誤，請檢查連線或重試。",
+            "game.retryLoad": "重試載入",
 
             "instructions.title": "遊戲說明",
             "instructions.close": "關閉遊戲說明",
@@ -293,6 +297,10 @@ window.MiniArcadeI18n = (() => {
             "game.status.copySuccess": "Game link copied",
             "game.status.copyFailed": "Copy failed. Please copy the URL from the address bar.",
             "game.status.invalidAction": "Need help with controls? Click Instructions to check how to play.",
+            "game.loading": "Loading \"{name}\"…",
+            "game.loadErrorTitle": "Failed to load game",
+            "game.loadErrorDesc": "Something went wrong while loading \"{name}\". Please check your connection and try again.",
+            "game.retryLoad": "Retry",
 
             "instructions.title": "Instructions",
             "instructions.close": "Close instructions",
