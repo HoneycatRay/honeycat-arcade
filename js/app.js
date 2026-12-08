@@ -253,6 +253,8 @@
 
     let currentGameInstance = null;
 
+    let currentScore = 0;
+
     const invalidActionThreshold = 3;
     const invalidActionWindow = 8000;
     const instructionHintDismissDelay = 3000;
@@ -610,6 +612,10 @@
                 renderHeroActions();
                 renderGameLibrary();
                 renderSettingsModal();
+
+                if (currentGame) {
+                    updateScore(currentScore);
+                }
 
                 if (isStatsModalOpen()) {
                     renderStatsModal();
@@ -1640,11 +1646,7 @@
     function isReducedMotionPreferred() {
         return Boolean(
             reducedMotionEnabled ||
-            document.documentElement.dataset.reducedMotion === "true" ||
-            (
-                window.matchMedia &&
-                window.matchMedia("(prefers-reduced-motion: reduce)").matches
-            )
+            document.documentElement.dataset.reducedMotion === "true"
         );
     }
 
@@ -1735,9 +1737,8 @@
     }
 
     function updateScore(score) {
-
-        gameScore.textContent =
-            `分數 ${score}`;
+        currentScore = score;
+        gameScore.textContent = t("game.score", { score });
     }
 
     function markGameInProgress() {
@@ -4091,7 +4092,9 @@
         }
 
         if (closeSettingsButton) {
-            closeSettingsButton.addEventListener("click", closeSettingsModal);
+            closeSettingsButton.addEventListener("click", () => {
+                closeSettingsModal();
+            });
         }
 
         if (settingsModal) {
@@ -4099,7 +4102,9 @@
                 settingsModal.querySelector(".modal-backdrop");
 
             if (settingsBackdrop) {
-                settingsBackdrop.addEventListener("click", closeSettingsModal);
+                settingsBackdrop.addEventListener("click", () => {
+                    closeSettingsModal();
+                });
             }
 
             settingsModal.addEventListener("keydown", event => {

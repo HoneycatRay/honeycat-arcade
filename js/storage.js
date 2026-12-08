@@ -677,6 +677,8 @@ window.MiniArcadeStorage = (() => {
             key.length === 0 ||
             key.length > MAX_BACKUP_KEY_LENGTH ||
             FORBIDDEN_KEYS.has(key) ||
+            key === STORAGE_PREFIX ||
+            key === LEGACY_PREFIX ||
             !isManagedStorageKey(key)
         ) {
             return {
@@ -718,6 +720,7 @@ window.MiniArcadeStorage = (() => {
                 !isPlainObject(parsed) ||
                 typeof parsed.bestScore !== "number" ||
                 !Number.isFinite(parsed.bestScore) ||
+                parsed.bestScore < 0 ||
                 !Array.isArray(parsed.history)
             ) {
                 return {
@@ -747,6 +750,7 @@ window.MiniArcadeStorage = (() => {
                     !isPlainObject(entry) ||
                     typeof entry.score !== "number" ||
                     !Number.isFinite(entry.score) ||
+                    entry.score < 0 ||
                     typeof entry.date !== "string"
             );
 
@@ -806,7 +810,11 @@ window.MiniArcadeStorage = (() => {
 
         if (key.startsWith(LEGACY_BEST_PREFIX)) {
             const numeric = Number(value);
-            if (value.trim() === "" || !Number.isFinite(numeric)) {
+            if (
+                value.trim() === "" ||
+                !Number.isFinite(numeric) ||
+                numeric < 0
+            ) {
                 return {
                     ok: false,
                     error: "INVALID_BEST_SCORE",
@@ -836,6 +844,7 @@ window.MiniArcadeStorage = (() => {
                         !isPlainObject(entry) ||
                         typeof entry.score !== "number" ||
                         !Number.isFinite(entry.score) ||
+                        entry.score < 0 ||
                         typeof entry.date !== "string"
                 )
             ) {

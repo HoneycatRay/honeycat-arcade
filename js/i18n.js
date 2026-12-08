@@ -76,7 +76,7 @@ window.MiniArcadeI18n = (() => {
             "category.Sports": "運動",
 
             "game.backToLibrary": "← 遊戲庫",
-            "game.score": "Score: {score}",
+            "game.score": "分數 {score}",
             "game.newBest": "新紀錄！",
             "game.copyLink": "複製連結",
             "game.pause": "暫停",
@@ -416,6 +416,32 @@ window.MiniArcadeI18n = (() => {
         return interpolate(raw, params);
     }
 
+    function translateElement(element) {
+        if (!(element instanceof Element)) {
+            return;
+        }
+
+        const textKey = element.getAttribute("data-i18n");
+        if (textKey) {
+            element.textContent = t(textKey);
+        }
+
+        const placeholderKey = element.getAttribute("data-i18n-placeholder");
+        if (placeholderKey) {
+            element.setAttribute("placeholder", t(placeholderKey));
+        }
+
+        const titleKey = element.getAttribute("data-i18n-title");
+        if (titleKey) {
+            element.setAttribute("title", t(titleKey));
+        }
+
+        const ariaLabelKey = element.getAttribute("data-i18n-aria-label");
+        if (ariaLabelKey) {
+            element.setAttribute("aria-label", t(ariaLabelKey));
+        }
+    }
+
     function applyTranslations(root) {
         const scope = root && typeof root.querySelectorAll === "function"
             ? root
@@ -425,33 +451,15 @@ window.MiniArcadeI18n = (() => {
             return;
         }
 
-        scope.querySelectorAll("[data-i18n]").forEach(element => {
-            const key = element.getAttribute("data-i18n");
-            if (key) {
-                element.textContent = t(key);
-            }
-        });
+        if (scope instanceof Element) {
+            translateElement(scope);
+        }
 
-        scope.querySelectorAll("[data-i18n-placeholder]").forEach(element => {
-            const key = element.getAttribute("data-i18n-placeholder");
-            if (key) {
-                element.setAttribute("placeholder", t(key));
-            }
-        });
-
-        scope.querySelectorAll("[data-i18n-title]").forEach(element => {
-            const key = element.getAttribute("data-i18n-title");
-            if (key) {
-                element.setAttribute("title", t(key));
-            }
-        });
-
-        scope.querySelectorAll("[data-i18n-aria-label]").forEach(element => {
-            const key = element.getAttribute("data-i18n-aria-label");
-            if (key) {
-                element.setAttribute("aria-label", t(key));
-            }
-        });
+        scope
+            .querySelectorAll(
+                "[data-i18n], [data-i18n-placeholder], [data-i18n-title], [data-i18n-aria-label]"
+            )
+            .forEach(translateElement);
     }
 
     function notifyListeners() {

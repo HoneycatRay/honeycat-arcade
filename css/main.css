@@ -226,6 +226,7 @@ button {
 }
 
 .stats-button-icon,
+.settings-button-icon,
 .mute-button-icon {
 
     width: 18px;
@@ -3069,7 +3070,7 @@ body.modal-open [contenteditable="true"],
 
     background: transparent;
 
-    color: var(--text-secondary);
+    color: #515154;
 
     font-size: 13px;
 
@@ -3081,6 +3082,11 @@ body.modal-open [contenteditable="true"],
         background var(--transition),
         color var(--transition),
         box-shadow var(--transition);
+}
+
+[data-theme="dark"] .segmented-option {
+
+    color: var(--text-secondary);
 }
 
 .segmented-option:hover {
@@ -3140,9 +3146,14 @@ body.modal-open [contenteditable="true"],
 
     border-radius: 999px;
 
-    background: color-mix(in srgb, var(--text-primary) 20%, transparent);
+    background: #76767a;
 
     transition: background var(--transition);
+}
+
+[data-theme="dark"] .toggle-switch-track {
+
+    background: #5c5c60;
 }
 
 .toggle-switch-track::after {
